@@ -150,7 +150,8 @@ built.
 
 - Why: the rules are meant to hold for every evaluation, so they were given to four
   models to find contradictions, ambiguities and gaps. The wording fixes they found are
-  applied. Their findings that needed a decision are settled in the entries below.
+  applied. Their findings that need a decision are in
+  `docs/work/build-the-harness.md`.
 - Rejected or not built: a meaning of "present" that covers only Succeeded.
 
 ### 2026-12-05: every seed has two events, started and completed, and they tell Skipped from Not reached
