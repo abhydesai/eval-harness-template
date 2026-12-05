@@ -120,7 +120,8 @@ def test_the_tool_call_read_gives_each_tool_the_counts_worked_out_by_hand() -> N
             metric.number,
             metric.against_target,
         )
-        for metric in report.metric_reports[1:]
+        for metric in report.metric_reports
+        if metric.metric_name.startswith("calls to ")
     }
     assert by_tool == {
         "calls to get_weather that match": (Outcome.EVALUABLE, 3, 2, 1.0, None),
@@ -147,7 +148,8 @@ def test_a_tools_metric_reads_only_its_own_calls_in_the_tasks_that_expect_it() -
 
     numbers = {
         metric.metric_name: (metric.planned_count, metric.number)
-        for metric in report.metric_reports[1:]
+        for metric in report.metric_reports
+        if metric.metric_name.startswith("calls to ")
     }
     assert numbers == {
         "calls to search that match": (2, 0.5),

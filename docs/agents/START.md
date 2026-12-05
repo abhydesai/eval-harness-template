@@ -89,8 +89,8 @@ and say what stays as it is. Wait for the person to agree to the list. "Swap poi
   update it in each change that alters how the harness works.
 - `docs/DECISIONS.md`: keep it. Its entries say why the harness works as it does. Add
   an entry for each choice made in step 3, with what was turned down.
-- `docs/agents/IMPROVE.md`: remove the lines under "Mistakes seen once". They are from
-  the template's own build.
+- `docs/agents/IMPROVE.md`: remove the dated lines under "Mistakes seen once". They
+  are from the template's own build.
 - `CHANGELOG.md`: replace its entries with one line that names the template version the
   project started from.
 - `pyproject.toml`: set `name`, `description` and `version`, then run `uv lock`. Set
