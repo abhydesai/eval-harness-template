@@ -52,9 +52,10 @@ Stage 5
       `uv run --group entailment python -m example` prints two reports, their numbers
       are the counts worked by hand, and the entailment model's judgement of each
       scored answer is the one a person gives.
-- [ ] 10. The README: how to run the example, how to write an eval, the swap points and
+- [x] 10. The README: how to run the example, how to write an eval, the swap points and
       the files. The architecture diagram is checked against the code. Proof: on a
-      fresh clone, the README's steps alone add a third metric to the example eval.
+      fresh clone, the README's steps alone add a second metric to one of the example
+      evals.
       Also `docs/agents/START.md`, written for someone who starts a project from this
       template, with a "Starting a new project" section in `AGENTS.md` that points to
       it.
@@ -65,9 +66,5 @@ None.
 
 ## Notes for the next session
 
-The findings of the consistency panel and the spec's design choices are settled, and
-are in `docs/DECISIONS.md`. Stages 1 to 3 are merged. Stage 4 is built on the branch
-`build-the-report`. Stage 5 is built in three pull requests, each under about 700
-changed lines: the example's two evals, then the check of an answer with the report as
-text and the command, then the README and the start instructions. The first is merged, and
-the second is on the branch `build-the-answer-check-and-text-report`. Next is step 10.
+All ten steps are built. What is left is the merge of stage 5, and then the first
+version, cut in its own pull request as `AGENTS.md` describes.

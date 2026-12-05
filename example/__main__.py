@@ -1,4 +1,8 @@
-"""`uv run python -m example`: one read of each example eval, with its report printed."""
+"""One read of each example eval, with its report printed.
+
+`uv run --group entailment python -m example` runs it. The group holds the packages of
+the entailment model, which `uv run` alone does not install.
+"""
 
 from eval_harness.render_read_report import render_read_report
 from eval_harness.run_read import run_read
