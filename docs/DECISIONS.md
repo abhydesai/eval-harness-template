@@ -229,3 +229,34 @@ built.
   settled": "the example is over whole numbers". Until then `docs/spec/harness.md`
   still describes the pipeline over whole numbers.
 - Rejected or not built: the pipeline over whole numbers as the example.
+
+### 2026-12-05: the example is two evals of an agent's recorded outputs, tool call accuracy and end result correctness
+
+- Why: Abhy chose it. The example takes a file of outputs an agent returned for a set
+  of tasks and does not run an agent, so it needs no key. The system under test is a
+  function that returns the output recorded for a seed. The eval-specific logic stays
+  real: the readers, the check that the agent finished and the calculations. There are
+  two separate evals on the same tasks, to show that the harness is general and only
+  what is particular to an eval differs. The tasks and the outputs are made up and
+  written by hand, from a table of cases, so that the reads show several states and
+  the counts can be worked out by hand. This settles the entry "the example will be a
+  different one, not the pipeline over whole numbers".
+- Rejected or not built: a real agent with model calls, which needs a key and gives
+  numbers that vary between runs; tasks copied from the public ToolTalk dataset, whose
+  final answers are free text with no expected answer to compare; one eval with two
+  metrics; a model panel on the dataset.
+
+### 2026-12-05: the example judges a final answer with a public entailment model, and rules 27 and 28 are reworded for it
+
+- Why: Abhy asked for an entailment model for the correctness of a free-text answer,
+  and chose the model: `MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli`, which is public
+  under the MIT license. An answer is right when it entails the expected answer, in
+  that one direction, so that an answer which says more is still right. On the
+  example's six scored answers the model agreed with a person's judgement. Its
+  packages are in an optional dependency group, so rule 27 now speaks of the packages
+  the harness needs, and rule 28 of the example's reads with a stand-in for the model.
+  The check sits behind a function of the example, `AnswerMatches`, and is one of its
+  swap points.
+- Rejected or not built: an exact match after normalising the text; entailment in both
+  directions, which would refuse a right answer that says more than the expected one;
+  loading the model in the tests, which would need its packages and weights in CI.

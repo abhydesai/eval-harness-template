@@ -17,26 +17,6 @@ out and where each would attach.
 The system under test can be a model, a retrieval step, a pipeline of several steps or
 any other program. Nothing in the project belongs to one kind of system or one domain.
 
-## Status
-
-The harness is built up to its one entry point: `run_read` takes an eval, a system
-and the read's settings, and returns a report for each metric. The report as text and
-the example are not built yet.
-`docs/SPEC.md` describes what will be built, and `docs/work/build-the-harness.md` holds
-the build steps. This README gains the commands that run the example when they exist.
-
-## Change the template
-
-`uv sync` installs the tools, and `uv run lefthook install` sets up the pre-commit
-hook. `npm run check` runs the formatter check, the linter, the type checker, the
-secrets scan and the tests. It needs Node.js and
-[gitleaks](https://github.com/gitleaks/gitleaks) as well as uv. `AGENTS.md` says how to
-work in the repo.
-
-A repo made from this one inherits the review workflow. It needs the Actions secrets
-`OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY`, and each run is paid. Delete
-`.github/workflows/review-pull-requests.yaml` in a repo that does not use it.
-
 ## How it works
 
 The system under test runs its own process. The harness sends each input in, looks for
@@ -49,6 +29,149 @@ before the read, and reports each metric.
 Each step is described in `docs/SPEC.md`, and the rules in
 `docs/spec/measurement-rules.md`.
 
+## Make it your own
+
+1. Create a new repo from this one, under your project's own name.
+2. Open a coding agent in the repo and say what you want to evaluate.
+
+The agent then follows `docs/agents/START.md`. It takes these steps, which you can also
+take by hand:
+
+1. It asks about the use: the system you evaluate, what a call to it returns, what each
+   evaluation measures and against which target.
+2. It runs the example as it is.
+3. It compares your answers with what is built, and lists which parts your use needs
+   replaced or added. You agree the list before any code changes.
+4. It makes the repo yours: the name, the README, the spec's overview and the
+   changelog.
+5. It plans the first piece of work, if there is one.
+
+## Run the example
+
+The example evaluates an agent that answers a question by calling tools. It does not
+run an agent. `example/recorded_agent_outputs.json` holds eight tasks and the output an
+agent returned for each: its tool calls, its final answer and whether it finished. The
+tasks and the outputs are made up and written by hand, so that the reports show
+several states. The system under test is a function that returns the output recorded
+for a task.
+
+Two evaluations run on those outputs. One measures whether the agent's tool calls are
+the expected ones. The other measures whether its final answer is right, which an
+entailment model judges: an answer is right when it entails the expected answer.
+
+The example needs Python 3.12 or later and [uv](https://docs.astral.sh/uv/). The
+harness uses the standard library only. The entailment model needs `torch` and
+`transformers`, which this command installs on its first run, and it then downloads
+the model's weights. That first run is a far larger install than the harness. It needs
+no key.
+
+```sh
+uv run --group entailment python -m example
+```
+
+```text
+Eval: tool call accuracy
+Seeds, over all runs: 7 completed, 1 started and not completed, 0 not started
+
+Metric: tool calls that match
+  Outcome: Evaluable
+  Number: 0.667
+  Against its target: below the target of 0.8
+  Completeness: 0.750, with 6 of 8 planned observations Complete, against a floor of 0.700
+  Complete with no response Succeeded: 0
+  Degraded: 2, a share of 0.250 of the planned observations
+  Absent: 0, a share of 0.000 of the planned observations
+  Response failures: Errored 1, Malformed 1, Not returned 0, Not reached 0
+    Errored, a tool reported an error: 1
+    Malformed, a call is not a tool name with parameters: 1
+
+Eval: end result correctness
+Seeds, over all runs: 7 completed, 1 started and not completed, 0 not started
+
+Metric: final answers that are right
+  Outcome: Evaluable
+  Number: 0.857
+  Against its target: at or above the target of 0.8
+  Completeness: 0.875, with 7 of 8 planned observations Complete, against a floor of 0.800
+  Complete with no response Succeeded: 1
+  Degraded: 0, a share of 0.000 of the planned observations
+  Absent: 1, a share of 0.125 of the planned observations
+  Response failures: Errored 0, Malformed 0, Not returned 0, Not reached 1
+```
+
+The two evaluations count the same recorded outputs differently. In one task a tool
+reported an error and the agent stopped: its tool calls are Errored, and its answer is
+Not reached. In another the agent finished and gave no answer, as that task expects:
+the answer is Skipped, the observation is Complete, and it counts as right. The table
+in "The example" of `docs/spec/harness.md` gives every task.
+
+`npm test` runs the same two reads with a stand-in for the entailment model, so the
+tests need neither its packages nor its weights.
+
+## Write an evaluation
+
+An evaluation is an `Eval`: Python data and functions, with no settings file. Its
+author supplies the parts below, and the harness decides every state, completeness and
+outcome. `example/tool_call_accuracy_eval.py` is a whole one in one short file.
+
+| Part | What it is |
+|---|---|
+| The seeds | The inputs, each a `Seed` with an id and a payload |
+| The system under test | A function that takes a seed and returns anything the readers can read. It is passed to `run_read` and is not part of the `Eval` |
+| The responses | A name for each output the evaluation uses, each with a reader. A reader is given what a call returned and reports one of six things about its response: here, the wrong shape, an error the system reported, left out by the system, started and did not come back, or not here |
+| The check that the process completed | A function that is given what a call returned and says whether the system's process ran to its end. It tells Skipped from Not reached for a response that is not here |
+| The metrics | Each has a name, its planned observations, a calculation, a completeness floor and, if it has a target, a bar |
+
+A calculation is given the Complete observations only and returns an `Estimate`. The
+harness calls it only when the metric's outcome is Evaluable.
+
+### Add a metric to an example evaluation
+
+These steps add a second metric to the tool call evaluation: the share of tasks in
+which the agent made as many calls as the task expects.
+
+1. In `example/tool_call_accuracy_eval.py`, inside `tool_call_accuracy_eval`, add a
+   calculation beside `share_whose_calls_match`:
+
+   ```python
+   def share_with_the_expected_number_of_calls(
+       complete_observations: Sequence[Observation],
+   ) -> Estimate:
+       same_number = 0
+       for observation in complete_observations:
+           (response,) = observation.responses.values()
+           expected = expected_calls[response.address.seed_id]
+           calls = response.value
+           same_number += isinstance(calls, list) and len(calls) == len(expected)
+       return Estimate(same_number / len(complete_observations))
+   ```
+
+2. In the same function, add a metric to the `metrics` tuple of the `Eval`, after the
+   one that is there and with a comma after it. It has no bar, so its report has no
+   line against a target:
+
+   ```python
+   Metric(
+       name="tasks with the expected number of calls",
+       plan_observations=one_observation_per_seed_per_run([TOOL_CALLS]),
+       calculate=share_with_the_expected_number_of_calls,
+       completeness_floor=0.7,
+   )
+   ```
+
+3. Run `uv run --group entailment python -m example`. The first report now holds a
+   second metric, which begins:
+
+   ```text
+   Metric: tasks with the expected number of calls
+     Outcome: Evaluable
+     Number: 0.833
+   ```
+
+To write an evaluation of your own, copy one of the two example files, name its
+responses, write a reader for each, and pass your system to `run_read` in place of
+`replay_recorded_outputs`, as `example/__main__.py` does.
+
 ## Swap points
 
 A swap point is a part with one built implementation that someone starting from the
@@ -56,13 +179,15 @@ template is likely to replace.
 
 | Swap point | What is built |
 |---|---|
-| The system under test | A made-up pipeline over whole numbers, with two steps |
+| The system under test | A function that returns the output recorded for a task |
 | The stop check | One that never stops the read |
 | The output | A read report as text |
-| The seeds | A short list written in the example evaluation |
+| The seeds | One per task in the example's file |
+| The check of an answer, in the example | An entailment model |
 
-What the template leaves out, such as a stored baseline and calls in parallel, is listed
-with where each would attach in the
+`docs/spec/harness.md` says what a replacement of each must hold. What the template
+leaves out, such as a stored baseline and calls in parallel, is listed with where each
+would attach in the
 ["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
 
 ## Files
@@ -75,8 +200,10 @@ with where each would attach in the
 | `docs/spec/harness.md` | The modules, the types, the functions, the example and the rules the tests check |
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
+| `docs/agents/START.md` | The steps an agent follows in a repo started from this template |
 | `docs/work/build-the-harness.md` | The build steps |
 | `eval_harness/` | The package. `docs/spec/harness.md` lists its modules |
+| `example/` | The two example evaluations, the recorded outputs they read and the entailment check |
 | `tests/` | The tests |
 | `package.json`, `pyproject.toml`, `lefthook.yml`, `.gitleaks.toml` | The checks and the pre-commit hook |
 | `.github/workflows/ci.yaml` | The `check` job, which runs `npm run check` on every push |
@@ -84,3 +211,15 @@ with where each would attach in the
 | `.claude/settings.json` | The hooks for Claude Code: the checks at the end of a turn, and no edits to `.env` |
 | `CHANGELOG.md` | What changed in each version |
 | `LICENSE` | The MIT license |
+
+## Change the template
+
+`uv sync` installs the tools, and `uv run lefthook install` sets up the pre-commit
+hook. `npm run check` runs the formatter check, the linter, the type checker, the
+secrets scan and the tests. It needs Node.js and
+[gitleaks](https://github.com/gitleaks/gitleaks) as well as uv. `AGENTS.md` says how to
+work in the repo.
+
+A repo made from this one inherits the review workflow. It needs the Actions secrets
+`OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY`, and each run is paid. Delete
+`.github/workflows/review-pull-requests.yaml` in a repo that does not use it.

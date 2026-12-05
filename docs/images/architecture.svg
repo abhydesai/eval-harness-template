@@ -96,4 +96,6 @@
   <text class="note" x="30" y="376">In Collect, a reader the eval's author writes
     for each response reports what happened to it, and the harness gives the response
     its state.</text>
+  <text class="note" x="30" y="396">run_read ends at Report and returns the report as
+    data. The caller passes it to Output.</text>
 </svg>

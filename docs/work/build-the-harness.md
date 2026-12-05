@@ -48,26 +48,23 @@ Stage 4
 
 Stage 5
 
-- [ ] 9. `example/` and `render_read_report.py`. Proof: rules 27 and 28. By hand,
-      `uv run python -m example` prints a report, and its numbers are checked against
-      counts worked by hand.
-- [ ] 10. The README: how to run the example, how to write an eval, the swap points and
+- [x] 9. `example/` and `render_read_report.py`. Proof: rules 27 and 28. By hand,
+      `uv run --group entailment python -m example` prints two reports, their numbers
+      are the counts worked by hand, and the entailment model's judgement of each
+      scored answer is the one a person gives.
+- [x] 10. The README: how to run the example, how to write an eval, the swap points and
       the files. The architecture diagram is checked against the code. Proof: on a
-      fresh clone, the README's steps alone add a third metric to the example eval.
+      fresh clone, the README's steps alone add a second metric to one of the example
+      evals.
       Also `docs/agents/START.md`, written for someone who starts a project from this
       template, with a "Starting a new project" section in `AGENTS.md` that points to
       it.
 
 ## Open questions
 
-The example in `docs/spec/harness.md`, the pipeline over whole numbers, is to be
-replaced by a different one before step 9, as `docs/DECISIONS.md` records. Which one
-is not decided yet.
+None.
 
 ## Notes for the next session
 
-The findings of the consistency panel and the spec's design choices are settled, and
-are in `docs/DECISIONS.md`. Stages 1 to 3 are merged. Stage 4 is built on the branch
-`build-the-report`, which starts with the one fix kept from stage 3's review and the
-lines it added to `docs/agents/IMPROVE.md`. Next is step 9, once the example is
-chosen.
+All ten steps are built. What is left is the merge of stage 5, and then the first
+version, cut in its own pull request as `AGENTS.md` describes.

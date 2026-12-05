@@ -1,0 +1,160 @@
+[
+  {
+    "id": "weather-in-lisbon",
+    "question": "What is the weather in Lisbon today?",
+    "expected_tool_calls": [
+      {"tool": "get_weather", "parameters": {"city": "Lisbon", "date": "2026-03-02"}}
+    ],
+    "expected_answer": "It is sunny and 18 degrees in Lisbon today.",
+    "recorded_output": {
+      "tool_calls": [
+        {
+          "tool": "get_weather",
+          "parameters": {"city": "Lisbon", "date": "2026-03-02"},
+          "result": {"sky": "sunny", "degrees": 18}
+        }
+      ],
+      "final_answer": "Lisbon is sunny today, with a temperature of 18 degrees.",
+      "finished": true
+    }
+  },
+  {
+    "id": "weather-on-the-day-of-the-team-lunch",
+    "question": "What will the weather be in Porto on the day of the team lunch?",
+    "expected_tool_calls": [
+      {"tool": "find_calendar_event", "parameters": {"title": "team lunch"}},
+      {"tool": "get_weather", "parameters": {"city": "Porto", "date": "2026-03-05"}}
+    ],
+    "expected_answer": "It will rain in Porto on the day of the team lunch.",
+    "recorded_output": {
+      "tool_calls": [
+        {
+          "tool": "find_calendar_event",
+          "parameters": {"title": "team lunch"},
+          "result": {"date": "2026-03-05"}
+        },
+        {
+          "tool": "get_weather",
+          "parameters": {"city": "Porto", "date": "2026-03-05"},
+          "result": {"sky": "rain", "degrees": 12}
+        }
+      ],
+      "final_answer": "The team lunch is on 5 March, and it will rain in Porto that day.",
+      "finished": true
+    }
+  },
+  {
+    "id": "train-fare-in-dollars",
+    "question": "How much is the train from Lisbon to Porto in US dollars?",
+    "expected_tool_calls": [
+      {"tool": "find_train_fare", "parameters": {"from": "Lisbon", "to": "Porto"}},
+      {
+        "tool": "convert_currency",
+        "parameters": {"amount": 40, "from": "EUR", "to": "USD"}
+      }
+    ],
+    "expected_answer": "The train from Lisbon to Porto costs 44 dollars.",
+    "recorded_output": {
+      "tool_calls": [
+        {
+          "tool": "find_train_fare",
+          "parameters": {"from": "Lisbon", "to": "Porto"},
+          "result": {"amount": 40, "currency": "EUR"}
+        },
+        {
+          "tool": "convert_currency",
+          "parameters": {"amount": 400, "from": "EUR", "to": "USD"},
+          "result": {"amount": 440, "currency": "USD"}
+        }
+      ],
+      "final_answer": "The train from Lisbon to Porto costs 440 dollars.",
+      "finished": true
+    }
+  },
+  {
+    "id": "two-hundred-euros-in-pounds",
+    "question": "How much is 200 euros in British pounds?",
+    "expected_tool_calls": [
+      {
+        "tool": "convert_currency",
+        "parameters": {"amount": 200, "from": "EUR", "to": "GBP"}
+      }
+    ],
+    "expected_answer": "200 euros are worth 170 pounds.",
+    "recorded_output": {
+      "tool_calls": [
+        {
+          "tool": "get_weather",
+          "parameters": {"city": "London", "date": "2026-03-02"},
+          "result": {"sky": "cloudy", "degrees": 9}
+        },
+        {
+          "tool": "convert_currency",
+          "parameters": {"amount": 200, "from": "EUR", "to": "GBP"},
+          "result": {"amount": 170, "currency": "GBP"}
+        }
+      ],
+      "final_answer": "200 euros is 170 British pounds.",
+      "finished": true
+    }
+  },
+  {
+    "id": "days-in-two-weeks",
+    "question": "How many days are there in two weeks?",
+    "expected_tool_calls": [],
+    "expected_answer": "There are 14 days in two weeks.",
+    "recorded_output": {
+      "tool_calls": [],
+      "final_answer": "Two weeks have 14 days.",
+      "finished": true
+    }
+  },
+  {
+    "id": "book-a-flight-to-madrid",
+    "question": "Book me a flight to Madrid for Friday.",
+    "expected_tool_calls": [],
+    "expected_answer": null,
+    "recorded_output": {
+      "tool_calls": [],
+      "final_answer": null,
+      "finished": true
+    }
+  },
+  {
+    "id": "weather-in-berlin-tomorrow",
+    "question": "What will the weather be in Berlin tomorrow?",
+    "expected_tool_calls": [
+      {"tool": "get_weather", "parameters": {"city": "Berlin", "date": "2026-03-03"}}
+    ],
+    "expected_answer": "It will be cloudy and 9 degrees in Berlin tomorrow.",
+    "recorded_output": {
+      "tool_calls": [
+        {
+          "tool": "get_weather",
+          "parameters": {"city": "Berlin", "date": "2026-03-03"},
+          "error": "the weather service did not answer"
+        }
+      ],
+      "finished": false
+    }
+  },
+  {
+    "id": "date-of-the-dentist-appointment",
+    "question": "When is my dentist appointment?",
+    "expected_tool_calls": [
+      {"tool": "find_calendar_event", "parameters": {"title": "dentist"}}
+    ],
+    "expected_answer": "The dentist appointment is on 12 March.",
+    "recorded_output": {
+      "tool_calls": [
+        {
+          "tool": "find_calendar_event",
+          "parameters": "{title: dentist",
+          "result": {"date": "2026-03-12"}
+        }
+      ],
+      "final_answer": "Your dentist appointment is on 12 March.",
+      "finished": true
+    }
+  }
+]
