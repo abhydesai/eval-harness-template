@@ -64,9 +64,6 @@ None.
 
 ## Notes for the next session
 
-The documents are written, with the architecture diagram, and nothing is built. The
-findings of the consistency panel and the spec's design choices are settled, and are in
-`docs/DECISIONS.md`. Abhy confirmed `docs/SPEC.md` and `docs/TECH_STACK.md` on Dec 5
-2026, as `docs/agents/START.md` asks before the checks are set up. Stage 1 is merged.
-Stage 2, steps 2 and 3, is on the branch `build-states-and-plan`, with the two helpers
-in `eval_definition.py` and `never_stop` in `swap_points.py`. Next is stage 3, step 4.
+The findings of the consistency panel and the spec's design choices are settled, and
+are in `docs/DECISIONS.md`. Stages 1 and 2 are merged. The fixes for the suggestions of stage 2's
+review are on the branch `build-the-calls`, where stage 3 is built. Next is step 4.

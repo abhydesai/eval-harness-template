@@ -7,6 +7,7 @@ import pytest
 from eval_harness.assemble_observations import assemble_observations, observation_state
 from eval_harness.eval_definition import PlannedObservation
 from eval_harness.measurement_states import (
+    Observation,
     ObservationState,
     Response,
     ResponseAddress,
@@ -81,15 +82,15 @@ def response(name: str, state: ResponseState) -> Response:
     return Response(ResponseAddress(1, "seed-1", name), state)
 
 
-def assemble_one(*responses: Response) -> tuple:
+def assemble_one(*responses: Response) -> Observation:
     by_address = {r.address: r for r in responses}
     planned = [PlannedObservation("only", frozenset(by_address))]
     (observation,) = assemble_observations(planned, by_address)
-    return observation, by_address
+    return observation
 
 
 def test_a_degraded_observation_is_marked_with_its_failure_states() -> None:
-    observation, _ = assemble_one(
+    observation = assemble_one(
         response("a", SUCCEEDED), response("b", ERRORED), response("c", NOT_REACHED)
     )
     assert observation.state is DEGRADED
@@ -97,8 +98,8 @@ def test_a_degraded_observation_is_marked_with_its_failure_states() -> None:
 
 
 def test_complete_and_absent_observations_carry_no_failure_states() -> None:
-    complete, _ = assemble_one(response("a", SUCCEEDED), response("b", SKIPPED))
-    absent, _ = assemble_one(response("a", NOT_RETURNED), response("b", NOT_REACHED))
+    complete = assemble_one(response("a", SUCCEEDED), response("b", SKIPPED))
+    absent = assemble_one(response("a", NOT_RETURNED), response("b", NOT_REACHED))
     assert (complete.state, complete.failure_states) == (COMPLETE, frozenset())
     assert (absent.state, absent.failure_states) == (ABSENT, frozenset())
 
@@ -114,3 +115,10 @@ def test_assembly_gathers_only_the_planned_responses_and_leaves_them_unchanged()
     assert dict(observation.responses) == {gathered.address: gathered}
     assert observation.responses[gathered.address] is gathered
     assert responses == {gathered.address: gathered, other.address: other}
+
+
+def test_the_responses_of_an_assembled_observation_cannot_be_replaced() -> None:
+    succeeded = response("a", SUCCEEDED)
+    observation = assemble_one(succeeded)
+    with pytest.raises(TypeError):
+        observation.responses[succeeded.address] = response("a", ERRORED)  # ty: ignore

@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 
 from eval_harness.eval_definition import Eval, Metric, PlannedObservation
 from eval_harness.measurement_states import ResponseAddress
@@ -26,14 +27,19 @@ def plan_read(evaluation: Eval, settings: ReadSettings) -> ReadPlan:
     _check_settings(settings)
     _check_seeds_runs_and_responses(evaluation)
     _require_distinct((metric.name for metric in evaluation.metrics), "metric name")
+    seed_ids = {seed.id for seed in evaluation.seeds}
+    names = {spec.name for spec in evaluation.responses}
     planned = {
-        metric.name: _plan_metric(metric, evaluation) for metric in evaluation.metrics
+        metric.name: _plan_metric(metric, evaluation, seed_ids, names)
+        for metric in evaluation.metrics
     }
-    return ReadPlan(evaluation, settings, planned)
+    # Read-only, so that the planned observations stay fixed after the check.
+    return ReadPlan(evaluation, settings, MappingProxyType(planned))
 
 
 def _check_settings(settings: ReadSettings) -> None:
-    if settings.time_out_seconds <= 0:
+    # Written as "not above 0" so that a time-out that is not a number is refused too.
+    if not settings.time_out_seconds > 0:
         raise EvalDefinitionError("the time-out must be above 0")
     if settings.retries < 0:
         raise EvalDefinitionError("the retries must be 0 or more")
@@ -58,7 +64,9 @@ def _require_distinct(values: Iterable[str], what: str) -> None:
         seen.add(value)
 
 
-def _plan_metric(metric: Metric, evaluation: Eval) -> tuple[PlannedObservation, ...]:
+def _plan_metric(
+    metric: Metric, evaluation: Eval, seed_ids: set[str], names: set[str]
+) -> tuple[PlannedObservation, ...]:
     """Call the metric's plan once, with the seeds and the runs only, and check it."""
     if not 0.0 <= metric.completeness_floor <= 1.0:
         raise EvalDefinitionError(f"the floor of {metric.name!r} must be from 0 to 1")
@@ -70,21 +78,13 @@ def _plan_metric(metric: Metric, evaluation: Eval) -> tuple[PlannedObservation, 
         f"observation id of {metric.name!r}",
     )
     for observation in planned:
-        _check_addresses(observation, metric, evaluation)
+        where = f"observation {observation.id!r} of {metric.name!r}"
+        if not observation.gathers:
+            raise EvalDefinitionError(f"{where} gathers no response")
+        for address in observation.gathers:
+            if not _is_in_the_eval(address, evaluation.runs, seed_ids, names):
+                raise EvalDefinitionError(f"{where} gathers {address}, not in the eval")
     return planned
-
-
-def _check_addresses(
-    observation: PlannedObservation, metric: Metric, evaluation: Eval
-) -> None:
-    where = f"observation {observation.id!r} of {metric.name!r}"
-    if not observation.gathers:
-        raise EvalDefinitionError(f"{where} gathers no response")
-    seed_ids = {seed.id for seed in evaluation.seeds}
-    names = {spec.name for spec in evaluation.responses}
-    for address in observation.gathers:
-        if not _is_in_the_eval(address, evaluation.runs, seed_ids, names):
-            raise EvalDefinitionError(f"{where} gathers {address}, not in the eval")
 
 
 def _is_in_the_eval(
