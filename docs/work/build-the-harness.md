@@ -48,9 +48,10 @@ Stage 4
 
 Stage 5
 
-- [ ] 9. `example/` and `render_read_report.py`. Proof: rules 27 and 28. By hand,
-      `uv run python -m example` prints a report, and its numbers are checked against
-      counts worked by hand.
+- [x] 9. `example/` and `render_read_report.py`. Proof: rules 27 and 28. By hand,
+      `uv run --group entailment python -m example` prints two reports, their numbers
+      are the counts worked by hand, and the entailment model's judgement of each
+      scored answer is the one a person gives.
 - [ ] 10. The README: how to run the example, how to write an eval, the swap points and
       the files. The architecture diagram is checked against the code. Proof: on a
       fresh clone, the README's steps alone add a third metric to the example eval.
@@ -68,5 +69,5 @@ The findings of the consistency panel and the spec's design choices are settled,
 are in `docs/DECISIONS.md`. Stages 1 to 3 are merged. Stage 4 is built on the branch
 `build-the-report`. Stage 5 is built in three pull requests, each under about 700
 changed lines: the example's two evals, then the check of an answer with the report as
-text and the command, then the README and the start instructions. The first is on the
-branch `build-the-example-evals`.
+text and the command, then the README and the start instructions. The first is merged, and
+the second is on the branch `build-the-answer-check-and-text-report`. Next is step 10.

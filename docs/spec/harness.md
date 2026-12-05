@@ -7,7 +7,8 @@ themselves are in `docs/spec/measurement-rules.md`, and this file uses their ter
 ## Modules
 
 The package is `eval_harness/`, on the standard library only. The example is a separate
-package, `example/`, which the harness never imports.
+package, `example/`, which the harness never imports. One module of the example uses an
+entailment model, whose packages are in an optional dependency group.
 
 | Module | What it holds |
 |---|---|
@@ -26,6 +27,8 @@ package, `example/`, which the harness never imports.
 | `example/recorded_agent.py` | The tasks, their seeds, and the system under test, which returns the output recorded for a seed |
 | `example/tool_call_accuracy_eval.py` | The eval of the agent's tool calls |
 | `example/end_result_correctness_eval.py` | The eval of the agent's final answers |
+| `example/answer_is_entailed.py` | The check of an answer with an entailment model |
+| `example/__main__.py` | `uv run --group entailment python -m example` runs one read of each eval and prints both reports |
 
 ## Types
 
@@ -214,7 +217,7 @@ class ReadSettings:
 | `StopCheck` | `never_stop` | It returns true once the read is to stop. The harness does not ask it again after that |
 | The output | `render_read_report` | It takes a `ReadReport` and changes nothing in it |
 | The seeds | `seeds_of`, from the tasks in the example's file | Each seed has an id that no other seed has |
-| `AnswerMatches`, in the example | None yet. The test passes a stand-in | It takes the expected answer and the agent's answer, and returns whether the agent's answer is right |
+| `AnswerMatches`, in the example | `answer_is_entailed`, with the entailment model | It takes the expected answer and the agent's answer, and returns whether the agent's answer is right |
 
 A replacement is passed to `run_read` or built before it. No module of the harness
 changes. `AnswerMatches` belongs to the example's second eval and not to the harness:
@@ -380,6 +383,7 @@ takes a seed and returns the output recorded for that task. A live agent takes i
 place as a function that returns its output in the same shape.
 
 There are two evals on the same tasks, each with one response, one metric and one run.
+`python -m example` runs one read of each.
 
 | | Tool call accuracy | End result correctness |
 |---|---|---|
@@ -393,9 +397,13 @@ There are two evals on the same tasks, each with one response, one metric and on
 Both evals use the same check that the process completed: the output says the agent
 finished.
 
-An answer is right when `AnswerMatches` says so: a function the second eval is given,
-which takes the expected answer and the agent's answer. The built one is not written
-yet, and the example's test read passes a stand-in written in the test.
+An answer is right when `AnswerMatches` says so. The built one, `answer_is_entailed`,
+asks an entailment model whether the agent's answer entails the expected answer, and
+takes a probability of 0.5 or more as yes. It is one direction only, so an answer that
+says more than the expected one is still right. The model is
+`MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli` at a pinned revision, on the CPU.
+`load_entailment_model` loads it, and the first use downloads its weights. The tests do
+not load it: the example's test read uses a stand-in written in the test.
 
 What the eight recorded outputs hold, and what each eval makes of them:
 
@@ -516,9 +524,10 @@ The whole
 26. An error raised by a reader, `process_completed`, `plan_observations`, `calculate` or a criterion is not
     caught. The read ends with it.
 27. No module of `eval_harness` imports `example`, and `pyproject.toml` lists no
-    package needed at run time.
-28. The example's two reads, with a stand-in written in the test for the check of an
-    answer, run with no network and no key, and give the outcomes, the numbers and the
+    package the harness needs at run time. The packages of the example's entailment
+    model are in a dependency group that only the example's own read installs.
+28. The example's two reads, with a stand-in written in the test for the entailment
+    model, run with no network and no key, and give the outcomes, the numbers and the
     counts written in the test.
 29. `seed_status_counts` holds, over all runs, the number of seeds in each of the three
     statuses, and the three add up to the seeds times the runs.

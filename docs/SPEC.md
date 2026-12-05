@@ -55,11 +55,11 @@ Built so far, with the checks and the CI workflow:
 - One metric's report, in `report_metric.py`: completeness, the outcome, the number,
   the comparison with the target and the counts.
 - The one entry point, in `run_read.py`, which returns a read's report.
-- The example's two evals, in `example/`, of an agent's recorded outputs: one of its
-  tool calls and one of its final answers.
+- A read report as text, in `render_read_report.py`.
+- The example, in `example/`: two evals of an agent's recorded outputs, one of its tool
+  calls and one of its final answers, with an entailment model that judges the answers.
 
-Not built yet: the report as text, the example's check of an answer and the command
-that runs the example. Update this section in the change that builds a part.
+Update this section in the change that builds or removes a part.
 
 ## How it works
 
@@ -112,6 +112,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | A bar: a target, what is compared with it, the direction, the data criteria and its words | Core |
 | A report per metric with every line the measurement rules list | Core |
 | An example with two evals on one set of recorded outputs of an agent, which the tests run with no network and no key | Core |
+| A check of a free-text answer with an entailment model, in the example | Extra |
 | Finer kinds under a response state, counted in the report | Extra |
 | A read report as text | Extra |
 | A criterion for a minimum number of Complete observations | Extra |
@@ -127,7 +128,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | A comparison on the upper bound of an interval | `Estimate` and `Bar`. The rules name only the lower bound |
 | Counting a problem once, at the step where it began | A function that takes a `ReadReport` and a map of the system's own process |
 | A method for the interval, such as resampling | Inside an eval's calculation, which returns the lower bound |
-| A judge that calls a model API, or any scoring that calls a service | Inside an eval's calculation, or a further kind of call |
+| A judge that calls a model API, or any scoring that calls a service | Inside an eval's calculation, as the example's entailment check is, or a further kind of call |
 | Calls in parallel | The loop in `collect_responses` |
 | A wait between retries | The retry loop in `collect_responses` |
 | Stopping a call that has passed its time-out | `call_with_time_out`. The built one stops waiting and the call runs on |

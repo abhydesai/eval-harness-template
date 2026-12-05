@@ -6,9 +6,11 @@ import tomllib
 from pathlib import Path
 
 from eval_harness.measurement_states import Outcome, ResponseState, SeedStatus
+from eval_harness.render_read_report import render_read_report
 from eval_harness.report_metric import CountAndShare
 from eval_harness.run_read import ReadReport, run_read
 from eval_harness.swap_points import ReadSettings
+from example.answer_is_entailed import ENTAILMENT_THRESHOLD, answer_is_entailed
 from example.end_result_correctness_eval import end_result_correctness_eval
 from example.recorded_agent import load_agent_tasks, replay_recorded_outputs
 from example.tool_call_accuracy_eval import tool_call_accuracy_eval
@@ -28,7 +30,7 @@ WRONG_ANSWER = "The train from Lisbon to Porto costs 440 dollars."
 
 
 def judged_by_hand(expected_answer: str, given_answer: str) -> bool:
-    """Stands in for the check of an answer, which is a function the eval is given."""
+    """Stands in for the entailment model, which the tests do not load."""
     return given_answer != WRONG_ANSWER
 
 
@@ -117,3 +119,42 @@ def assert_seven_seeds_completed(report: ReadReport) -> None:
         SeedStatus.STARTED_NOT_COMPLETED: 1,
         SeedStatus.COMPLETED: 7,
     }
+
+
+def test_an_answer_is_right_when_it_entails_the_expected_answer_at_the_threshold() -> (
+    None
+):
+    scores = {
+        ("says more", "expected"): 0.9,
+        ("expected", "says more"): 0.1,
+        ("at the threshold", "expected"): ENTAILMENT_THRESHOLD,
+        ("something else", "expected"): 0.2,
+    }
+    answer_matches = answer_is_entailed(
+        lambda premise, hypothesis: scores[premise, hypothesis]
+    )
+
+    # The agent's answer is the premise and the expected answer the hypothesis.
+    assert answer_matches("expected", "says more")
+    assert not answer_matches("says more", "expected")
+    assert answer_matches("expected", "at the threshold")
+    assert not answer_matches("expected", "something else")
+
+
+def test_the_text_of_a_report_gives_a_number_only_to_an_evaluable_metric() -> None:
+    evaluable = run_read(
+        tool_call_accuracy_eval(TASKS), replay_recorded_outputs(TASKS), SETTINGS
+    )
+    # With no task, a read cannot be planned, so the Ineligible read keeps the tasks
+    # and replays nothing the readers can find.
+    ineligible = run_read(tool_call_accuracy_eval(TASKS), lambda seed: None, SETTINGS)
+
+    evaluable_text = render_read_report(evaluable)
+    ineligible_text = render_read_report(ineligible)
+
+    assert "Outcome: Evaluable" in evaluable_text
+    assert "Number: 0.667" in evaluable_text
+    assert "Against its target: below the target of 0.8" in evaluable_text
+    assert "Outcome: Ineligible" in ineligible_text
+    assert "Number" not in ineligible_text
+    assert "Against its target" not in ineligible_text
