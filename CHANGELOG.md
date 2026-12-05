@@ -8,6 +8,12 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- The example's tool call evaluation has a metric for each tool, beside the one over
+  all the tasks. A tool's metric plans only the tasks that expect the tool.
+- `docs/agents/START.md` step 2 says what to show the person when the entailment model
+  cannot run, and step 4 clears the template's own lines from the mistakes log in
+  `docs/agents/IMPROVE.md`.
+
 ## 2026-12-05
 
 The first version. It holds everything `docs/SPEC.md` describes:

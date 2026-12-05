@@ -35,9 +35,11 @@ with the person's system in mind, and show the person the two printed reports an
 table of tasks in "The example" of `docs/spec/harness.md`. This shows the person what
 they start from: the states, completeness, the outcomes and the lines of a report.
 
-Do not go on until the command prints both reports. If the entailment model's packages
-cannot be installed, run `npm test`, which runs the same two reads with a stand-in for
-the model, and take the reason to step 3 as one of the answers.
+Go on when the command has printed both reports. If the entailment model's packages
+cannot be installed or its weights cannot be downloaded, run `npm test`, which runs
+the same two reads with a stand-in for the model. When it passes, show the person the
+two reports printed in "Run the example" of `README.md`, go on, and take the reason to
+step 3 as one of the answers.
 
 ## 3. Agree what changes
 
@@ -47,13 +49,13 @@ common cases.
 
 | The answer | What it needs |
 |---|---|
-| The system is a Python function, or its outputs are already recorded in a file | A function of the type `SystemUnderTest`, or the example's `replay_recorded_outputs` on the person's file |
+| The system is a Python function, or its outputs are already recorded in a file | A function of the type `SystemUnderTest`, or the example's `replay_recorded_outputs` on tasks built from the person's file |
 | The system is an HTTP service, a model API or a subprocess | A new function of the type `SystemUnderTest` that makes the call. Its errors and time-outs need no handling: the harness turns them into states |
 | The evaluation measures something else than tool calls or final answers | A new file beside the two example evaluations, with a reader for each response it names and a calculation for each metric |
 | A metric's unit is not one input in one run, for example one input across all runs | A new function of the type `PlanObservations` |
 | An output is free text with an expected answer | The example's `answer_is_entailed`, as it is |
 | An output is judged by a model API | A function of the type `AnswerMatches`, or the calculation's own code |
-| Outputs are compared exactly | A calculation that compares them. The entailment model, its module and its dependency group can be deleted |
+| Outputs are compared exactly | A calculation that compares them. The entailment model, its module and its dependency group are deleted with the example that uses them |
 | The inputs are in a dataset or another file format | Code that builds the seeds, as `load_agent_tasks` and `seeds_of` do in the example |
 | Calls cost money and a read must stop at a limit | A new function of the type `StopCheck` |
 | Several evaluations read the same call to a live system | A function that saves what each call returned and replays it, so the system is called once per input |
@@ -87,6 +89,8 @@ and say what stays as it is. Wait for the person to agree to the list. "Swap poi
   update it in each change that alters how the harness works.
 - `docs/DECISIONS.md`: keep it. Its entries say why the harness works as it does. Add
   an entry for each choice made in step 3, with what was turned down.
+- `docs/agents/IMPROVE.md`: remove the lines under "Mistakes seen once". They are from
+  the template's own build.
 - `CHANGELOG.md`: replace its entries with one line that names the template version the
   project started from.
 - `pyproject.toml`: set `name`, `description` and `version`, then run `uv lock`. Set

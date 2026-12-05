@@ -150,7 +150,8 @@ built.
 
 - Why: the rules are meant to hold for every evaluation, so they were given to four
   models to find contradictions, ambiguities and gaps. The wording fixes they found are
-  applied. Their findings that needed a decision are settled in the entries below.
+  applied. Their findings that need a decision are in
+  `docs/work/build-the-harness.md`.
 - Rejected or not built: a meaning of "present" that covers only Succeeded.
 
 ### 2026-12-05: every seed has two events, started and completed, and they tell Skipped from Not reached
@@ -259,3 +260,17 @@ built.
 - Rejected or not built: an exact match after normalising the text; entailment in both
   directions, which would refuse a right answer that says more than the expected one;
   loading the model in the tests, which would need its packages and weights in CI.
+
+### 2026-12-05: the example's tool call eval has one metric per tool
+
+- Why: Abhy asked whether the read gives a result by tool, and chose one metric per
+  tool, beside the metric over all the tasks. Each tool then has its own number,
+  completeness and outcome in the report, and the harness needs no change. A tool's
+  metric plans only the tasks that expect the tool, so its planned observations are
+  fixed before the read. Left to the agent: the floor of 0.5 and no bar, because one
+  to three of the eight tasks expect each tool.
+- Rejected or not built: one metric whose unit is a call and not a task, which gives
+  accuracy over calls and still one number; counting a call to a tool in a task that
+  does not expect it in that tool's metric, which the planned observations cannot hold
+  because they are fixed before the read.
+

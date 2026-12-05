@@ -56,8 +56,9 @@ several states. The system under test is a function that returns the output reco
 for a task.
 
 Two evaluations run on those outputs. One measures whether the agent's tool calls are
-the expected ones. The other measures whether its final answer is right, which an
-entailment model judges: an answer is right when it entails the expected answer.
+the expected ones, over all the tasks and for each tool. The other measures whether its
+final answer is right, which an entailment model judges: an answer is right when it
+entails the expected answer.
 
 The example needs Python 3.12 or later and [uv](https://docs.astral.sh/uv/). The
 harness uses the standard library only. The entailment model needs `torch` and
@@ -85,6 +86,22 @@ Metric: tool calls that match
     Errored, a tool reported an error: 1
     Malformed, a call is not a tool name with parameters: 1
 
+Metric: calls to get_weather that match
+  Outcome: Evaluable
+  Number: 1.000
+  Completeness: 0.667, with 2 of 3 planned observations Complete, against a floor of 0.500
+  Complete with no response Succeeded: 0
+  Degraded: 1, a share of 0.333 of the planned observations
+  Absent: 0, a share of 0.000 of the planned observations
+  Response failures: Errored 1, Malformed 0, Not returned 0, Not reached 0
+    Errored, a tool reported an error: 1
+```
+
+The first report goes on with a metric for each of the other three tools,
+`find_calendar_event`, `find_train_fare` and `convert_currency`. A tool's metric plans
+only the tasks that expect the tool. The second report follows:
+
+```text
 Eval: end result correctness
 Seeds, over all runs: 7 completed, 1 started and not completed, 0 not started
 
@@ -128,8 +145,8 @@ harness calls it only when the metric's outcome is Evaluable.
 
 ### Add a metric to an example evaluation
 
-These steps add a second metric to the tool call evaluation: the share of tasks in
-which the agent made as many calls as the task expects.
+These steps add a metric to the tool call evaluation: the share of tasks in which the
+agent made as many calls as the task expects.
 
 1. In `example/tool_call_accuracy_eval.py`, inside `tool_call_accuracy_eval`, add a
    calculation beside `share_whose_calls_match`:
@@ -148,8 +165,8 @@ which the agent made as many calls as the task expects.
    ```
 
 2. In the same function, add a metric to the `metrics` tuple of the `Eval`, after the
-   one that is there and with a comma after it. It has no bar, so its report has no
-   line against a target:
+   first one, before the line that adds the tools' metrics, and with a comma after
+   it. It has no bar, so its report has no line against a target:
 
    ```python
    Metric(
