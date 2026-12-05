@@ -128,9 +128,15 @@ def test_planned_observations_that_break_a_rule_are_refused(
     [
         ReadSettings(time_out_seconds=0.0, retries=0),
         ReadSettings(time_out_seconds=float("nan"), retries=0),
+        ReadSettings(time_out_seconds=float("inf"), retries=0),
         ReadSettings(time_out_seconds=1.0, retries=-1),
     ],
-    ids=["a time-out of 0", "a time-out that is not a number", "fewer than 0 retries"],
+    ids=[
+        "a time-out of 0",
+        "a time-out that is not a number",
+        "a time-out with no end",
+        "fewer than 0 retries",
+    ],
 )
 def test_settings_that_break_a_rule_are_refused(settings: ReadSettings) -> None:
     with pytest.raises(EvalDefinitionError):

@@ -1,9 +1,7 @@
 """Rules 3 and 9 to 11: the loop over runs and seeds, the stop and the retries."""
 
-from collections.abc import Callable
+from collections.abc import Callable, MutableMapping
 from threading import Event
-
-import pytest
 
 from eval_harness.collect_responses import Collected, collect_responses
 from eval_harness.eval_definition import (
@@ -55,6 +53,12 @@ def found_under(name: str) -> Reader:
     return read
 
 
+def answered_b(returned: object) -> bool:
+    """The made-up process has completed when it gave an answer for "b"."""
+    assert isinstance(returned, dict)
+    return "b" in returned
+
+
 def plan_with(
     retries: int = 0, runs: int = 2, time_out_seconds: float = LONG_TIME_OUT_SECONDS
 ) -> ReadPlan:
@@ -63,8 +67,7 @@ def plan_with(
         seeds=tuple(Seed(seed_id, payload=None) for seed_id in SEED_IDS),
         runs=runs,
         responses=tuple(ResponseSpec(name, found_under(name)) for name in NAMES),
-        # The made-up process has completed when it gave an answer for "b".
-        process_completed=lambda returned: "b" in returned,  # ty: ignore
+        process_completed=answered_b,
         metrics=(
             Metric(
                 name="any",
@@ -275,8 +278,5 @@ def test_what_was_collected_cannot_be_replaced() -> None:
     system = RecordingSystem(BOTH_HERE)
     collected = collect_responses(plan_with(runs=1), system, never_stop)
 
-    address = ResponseAddress(1, "seed-1", "a")
-    with pytest.raises(TypeError):
-        collected.responses[address] = collected.responses[address]  # ty: ignore
-    with pytest.raises(TypeError):
-        collected.seed_statuses[1, "seed-1"] = NOT_STARTED  # ty: ignore
+    assert not isinstance(collected.responses, MutableMapping)
+    assert not isinstance(collected.seed_statuses, MutableMapping)

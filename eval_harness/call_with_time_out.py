@@ -39,21 +39,32 @@ CallResult = Returned | Raised | TimedOut | NotSent
 def call_with_time_out(
     system: SystemUnderTest, seed: Seed, time_out_seconds: float
 ) -> CallResult:
-    """Send one seed to the system, and wait for it no longer than the time-out."""
+    """Send one seed to the system, and wait for it no longer than the time-out.
+
+    Nothing the system does makes this raise. An error of the system is a result of the
+    call, `Raised`, and so is a call that takes too long, `TimedOut`.
+
+    The harness does not try to list the ways a call can fail, or to tell them apart.
+    Every error is the one result `Raised`, with its type and text kept in the message.
+    """
     results: SimpleQueue[CallResult] = SimpleQueue()
 
     def send() -> None:
         try:
             results.put(Returned(system(seed)))
-        # Any error of the system is a result of the call, so every one is caught,
-        # `SystemExit` included: nothing else handles an error on this thread, and an
-        # uncaught one would be read below as a time-out.
-        except BaseException as error:  # noqa: BLE001
+        # Deliberately broad, and the only place where the harness catches every error.
+        # An error of the system, of any type, is a result of the call and not an error
+        # of the read: rule 6 of docs/spec/harness.md gives Errored to every response.
+        # `BaseException` and not `Exception` because this is a worker thread: nothing
+        # above it handles what gets past here, and the wait below would then report a
+        # time-out that did not happen.
+        except BaseException as error:  # noqa: BLE001 - deliberately broad, see above
             results.put(Raised(f"{type(error).__name__}: {error}"))
 
     # A daemon thread, so a call that never returns does not keep the program alive.
     Thread(target=send, daemon=True).start()
     try:
+        # The time-out is counted from this wait, which begins as the thread does.
         return results.get(timeout=time_out_seconds)
     except Empty:
         # The call runs on. Its late answer goes into a queue that is not read again.

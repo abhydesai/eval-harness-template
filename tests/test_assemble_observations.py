@@ -1,5 +1,6 @@
 """Rules 13 to 15: an observation's state, its failure states, and unchanged responses."""
 
+from collections.abc import MutableMapping
 from itertools import permutations, product
 
 import pytest
@@ -118,7 +119,5 @@ def test_assembly_gathers_only_the_planned_responses_and_leaves_them_unchanged()
 
 
 def test_the_responses_of_an_assembled_observation_cannot_be_replaced() -> None:
-    succeeded = response("a", SUCCEEDED)
-    observation = assemble_one(succeeded)
-    with pytest.raises(TypeError):
-        observation.responses[succeeded.address] = response("a", ERRORED)  # ty: ignore
+    observation = assemble_one(response("a", SUCCEEDED))
+    assert not isinstance(observation.responses, MutableMapping)

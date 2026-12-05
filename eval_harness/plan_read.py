@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from threading import TIMEOUT_MAX
 from types import MappingProxyType
 
 from eval_harness.eval_definition import Eval, Metric, PlannedObservation
@@ -38,9 +39,13 @@ def plan_read(evaluation: Eval, settings: ReadSettings) -> ReadPlan:
 
 
 def _check_settings(settings: ReadSettings) -> None:
-    # Written as "not above 0" so that a time-out that is not a number is refused too.
-    if not settings.time_out_seconds > 0:
-        raise EvalDefinitionError("the time-out must be above 0")
+    # Written as "not within" so that a time-out that is not a number is refused too.
+    # The upper end is the longest wait a thread can make: a longer one, infinity
+    # included, would raise in `call_with_time_out` after the seed was sent.
+    if not 0 < settings.time_out_seconds <= TIMEOUT_MAX:
+        raise EvalDefinitionError(
+            f"the time-out must be above 0 and at most {TIMEOUT_MAX} seconds"
+        )
     if settings.retries < 0:
         raise EvalDefinitionError("the retries must be 0 or more")
 

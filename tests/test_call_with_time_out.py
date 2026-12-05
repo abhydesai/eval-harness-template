@@ -20,7 +20,8 @@ SHORT_TIME_OUT_SECONDS = 0.05
 
 def test_a_call_that_returns_gives_what_the_system_returned_for_that_seed() -> None:
     def system(seed: Seed) -> object:
-        return {"seed": seed.id, "doubled": seed.payload * 2}  # ty: ignore
+        assert isinstance(seed.payload, int)
+        return {"seed": seed.id, "doubled": seed.payload * 2}
 
     result = call_with_time_out(system, SEED, LONG_TIME_OUT_SECONDS)
 

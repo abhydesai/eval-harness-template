@@ -61,7 +61,8 @@ Stage 5
 ## Open questions
 
 The example in `docs/spec/harness.md`, the pipeline over whole numbers, is to be
-replaced by a different one before step 9. Which one is not decided yet.
+replaced by a different one before step 9, as `docs/DECISIONS.md` records. Which one
+is not decided yet.
 
 ## Notes for the next session
 

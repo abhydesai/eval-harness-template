@@ -402,7 +402,8 @@ The plan
 1. `plan_read` raises `EvalDefinitionError`, before any call to the system, when any of
    these does not hold: the runs are 1 or more; there is at least one seed, and no two
    seeds share an id; there is at least one response, and no two share a name; the
-   time-out is above 0, and the retries are 0 or more; no two metrics share a name, and
+   time-out is above 0 and no longer than a thread can wait, which rules out
+   infinity, and the retries are 0 or more; no two metrics share a name, and
    each floor is from 0 to 1; each metric plans at least one observation, and no two of
    its observations share an id; each observation gathers at least one address, and
    every address names a run, a seed and a response of the eval.

@@ -1,6 +1,7 @@
 """Rules 4 to 6, 8 and 12: from what one call gave back to the state of each response."""
 
 from dataclasses import astuple
+from typing import Any
 
 import pytest
 
@@ -164,7 +165,10 @@ def test_a_kind_given_by_a_reader_stays_on_the_response() -> None:
 
 
 def test_a_reader_that_reports_something_other_than_a_finding_ends_the_read() -> None:
-    specs = [ResponseSpec("a", lambda returned: "Succeeded")]  # ty: ignore
+    def reports_a_state(returned: object) -> Any:
+        return "Succeeded"
+
+    specs = [ResponseSpec("a", reports_a_state)]
     with pytest.raises(TypeError, match="'a'"):
         read_responses(specs, 1, SEED, Returned("anything"), COMPLETED)
 
