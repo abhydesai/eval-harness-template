@@ -32,11 +32,11 @@ Stage 2
 
 Stage 3
 
-- [ ] 4. `read_responses.py`, with call results written in the tests. Proof: rules 4 to
+- [x] 4. `read_responses.py`, with call results written in the tests. Proof: rules 4 to
       6, 8 and 12.
-- [ ] 5. `call_with_time_out.py`. Proof: rule 7, with a system in the test that waits
+- [x] 5. `call_with_time_out.py`. Proof: rule 7, with a system in the test that waits
       on an event.
-- [ ] 6. `collect_responses.py`. Proof: rules 3 and 9 to 11.
+- [x] 6. `collect_responses.py`. Proof: rules 3 and 9 to 11.
 
 Stage 4
 
@@ -60,10 +60,12 @@ Stage 5
 
 ## Open questions
 
-None.
+The example in `docs/spec/harness.md`, the pipeline over whole numbers, is to be
+replaced by a different one before step 9. Which one is not decided yet.
 
 ## Notes for the next session
 
 The findings of the consistency panel and the spec's design choices are settled, and
-are in `docs/DECISIONS.md`. Stages 1 and 2 are merged. The fixes for the suggestions of stage 2's
-review are on the branch `build-the-calls`, where stage 3 is built. Next is step 4.
+are in `docs/DECISIONS.md`. Stages 1 and 2 are merged. Stage 3 is built on the branch
+`build-the-calls`, with the fixes for the suggestions of stage 2's review, and waits
+for its review and merge. Next is step 7.
