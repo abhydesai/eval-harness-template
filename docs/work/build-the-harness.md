@@ -40,9 +40,9 @@ Stage 3
 
 Stage 4
 
-- [ ] 7. `report_metric.py`. Proof: rules 16 to 25, with observations built in the
+- [x] 7. `report_metric.py`. Proof: rules 16 to 25, with observations built in the
       test.
-- [ ] 8. `run_read.py`. Proof: rules 26 and 29, and one read through a system in the test that
+- [x] 8. `run_read.py`. Proof: rules 26 and 29, and one read through a system in the test that
       gives a Complete, a Degraded and an Absent observation, with the whole report
       checked.
 
@@ -69,4 +69,5 @@ is not decided yet.
 The findings of the consistency panel and the spec's design choices are settled, and
 are in `docs/DECISIONS.md`. Stages 1 to 3 are merged. Stage 4 is built on the branch
 `build-the-report`, which starts with the one fix kept from stage 3's review and the
-lines it added to `docs/agents/IMPROVE.md`. Next is step 7.
+lines it added to `docs/agents/IMPROVE.md`. Next is step 9, once the example is
+chosen.
