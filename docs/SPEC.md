@@ -73,7 +73,7 @@ path:
 An observation has no order. Its state comes from the states of its responses alone, and
 a calculation reads the responses by name.
 
-An architecture diagram is added in build step 1.
+![One read: the steps of run_read, the system under test and the swap points](images/architecture.svg)
 
 The measurement rules are in `docs/spec/measurement-rules.md`. The modules, the types,
 the functions and the rules the tests check are in `docs/spec/harness.md`.

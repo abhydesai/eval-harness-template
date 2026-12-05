@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420"
+     role="img" aria-labelledby="title desc">
+  <title id="title">One read: the steps of run_read, the system under test and the
+    swap points</title>
+  <desc id="desc">run_read goes through four steps and then the output. Plan fixes each
+    metric's planned observations. Collect sends each seed to the system under test in
+    each run and reads what came back. Assemble gives each observation a state. Report
+    gives each metric an outcome. The system under test is outside the harness and runs
+    its own process: a seed goes in and what came back goes to the readers. The system
+    under test, the seeds, the stop check and the output are swap points.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7"
+            markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1f2937"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+             fill: #111827; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .row { font-size: 13px; font-weight: 600; }
+      .name { font-size: 14px; font-weight: 600; text-anchor: middle; }
+      .what { font-size: 12px; fill: #4b5563; text-anchor: middle; }
+      .function { font-size: 10.5px; fill: #111827; text-anchor: middle; }
+      .box { fill: #ffffff; stroke: #1f2937; stroke-width: 1.5; }
+      .outside { fill: #f9fafb; stroke: #1f2937; stroke-width: 1.5;
+                 stroke-dasharray: 6 4; }
+      .flow { stroke: #1f2937; stroke-width: 1.5; fill: none; }
+      .swap { fill: #eef2ff; stroke: #6366f1; stroke-width: 1.2; }
+      .swap-name { font-size: 11px; fill: #3730a3; text-anchor: middle; }
+      .swap-constant { font-size: 10.5px; fill: #3730a3; text-anchor: middle; }
+      .swap-link { stroke: #6366f1; stroke-width: 1.2; stroke-dasharray: 3 3; }
+      .note { font-size: 11px; fill: #4b5563; }
+    </style>
+  </defs>
+
+  <rect width="980" height="420" fill="#ffffff"/>
+  <!-- The system under test, outside the harness -->
+  <text class="row" x="30" y="38">outside the harness</text>
+  <rect class="outside" x="200" y="56" width="200" height="72" rx="6"/>
+  <text class="name" x="300" y="80">System under test</text>
+  <text class="what" x="300" y="98">runs its own process</text>
+  <text class="what" x="300" y="116">the harness runs none of its steps</text>
+
+  <line class="swap-link" x1="400" y1="92" x2="440" y2="92"/>
+  <rect class="swap" x="440" y="71" width="170" height="42" rx="4"/>
+  <text class="swap-name" x="525" y="88">swap point: the system under test</text>
+  <text class="swap-constant mono" x="525" y="104">SystemUnderTest</text>
+
+  <path class="flow" d="M270 208 L270 130" marker-end="url(#arrow)"/>
+  <path class="flow" d="M330 128 L330 206" marker-end="url(#arrow)"/>
+  <text class="note" text-anchor="end" x="262" y="172">a seed</text>
+  <text class="note" x="338" y="172">what came back</text>
+
+  <!-- The steps of a read -->
+  <text class="row mono" x="30" y="196">run_read</text>
+  <rect class="box" x="30" y="208" width="160" height="72" rx="6"/>
+  <text class="name" x="110" y="232">Plan</text>
+  <text class="what" x="110" y="250">fixes the observations</text>
+  <text class="function mono" x="110" y="268">plan_read</text>
+  <rect class="box" x="220" y="208" width="160" height="72" rx="6"/>
+  <text class="name" x="300" y="232">Collect</text>
+  <text class="what" x="300" y="250">sends each seed, each run</text>
+  <text class="function mono" x="300" y="268">collect_responses</text>
+  <rect class="box" x="410" y="208" width="160" height="72" rx="6"/>
+  <text class="name" x="490" y="232">Assemble</text>
+  <text class="what" x="490" y="250">a state per observation</text>
+  <text class="function mono" x="490" y="268">assemble_observations</text>
+  <rect class="box" x="600" y="208" width="160" height="72" rx="6"/>
+  <text class="name" x="680" y="232">Report</text>
+  <text class="what" x="680" y="250">an outcome per metric</text>
+  <text class="function mono" x="680" y="268">report_metric</text>
+  <rect class="box" x="790" y="208" width="160" height="72" rx="6"/>
+  <text class="name" x="870" y="232">Output</text>
+  <text class="what" x="870" y="250">the report as text</text>
+  <text class="function mono" x="870" y="268">render_read_report</text>
+  <line class="flow" x1="190" y1="244" x2="218" y2="244" marker-end="url(#arrow)"/>
+  <line class="flow" x1="380" y1="244" x2="408" y2="244" marker-end="url(#arrow)"/>
+  <line class="flow" x1="570" y1="244" x2="598" y2="244" marker-end="url(#arrow)"/>
+  <line class="flow" x1="760" y1="244" x2="788" y2="244" marker-end="url(#arrow)"/>
+
+  <!-- Swap points of the steps -->
+  <line class="swap-link" x1="110" y1="280" x2="110" y2="300"/>
+  <rect class="swap" x="30" y="300" width="160" height="42" rx="4"/>
+  <text class="swap-name" x="110" y="317">swap point: the seeds</text>
+  <text class="swap-constant mono" x="110" y="333">Eval.seeds</text>
+  <line class="swap-link" x1="300" y1="280" x2="300" y2="300"/>
+  <rect class="swap" x="220" y="300" width="160" height="42" rx="4"/>
+  <text class="swap-name" x="300" y="317">swap point: the stop check</text>
+  <text class="swap-constant mono" x="300" y="333">StopCheck</text>
+  <line class="swap-link" x1="870" y1="280" x2="870" y2="300"/>
+  <rect class="swap" x="790" y="300" width="160" height="42" rx="4"/>
+  <text class="swap-name" x="870" y="317">swap point: the output</text>
+  <text class="swap-constant mono" x="870" y="333">render_read_report</text>
+
+  <text class="note" x="30" y="376">In Collect, a reader the eval's author writes
+    for each response reports what happened to it, and the harness gives the response
+    its state.</text>
+</svg>

@@ -30,6 +30,8 @@ each response the evaluation names in what came back, and gives every response o
 six states. It then gathers the responses into the observations each metric planned
 before the read, and reports each metric.
 
+![One read: the steps of run_read, the system under test and the swap points](docs/images/architecture.svg)
+
 Each step is described in `docs/SPEC.md`, and the rules in
 `docs/spec/measurement-rules.md`.
 
