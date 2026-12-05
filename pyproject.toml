@@ -9,6 +9,9 @@ dependencies = []
 
 [dependency-groups]
 dev = ["lefthook", "pytest", "pytest-cov", "ruff", "ty"]
+# The entailment model of the example's real read. Neither the harness nor the checks
+# need it: `uv sync --group entailment` installs it.
+entailment = ["torch", "transformers"]
 
 [tool.ruff]
 line-length = 90
