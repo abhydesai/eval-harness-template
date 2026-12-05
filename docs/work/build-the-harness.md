@@ -60,14 +60,13 @@ Stage 5
 
 ## Open questions
 
-The example in `docs/spec/harness.md`, the pipeline over whole numbers, is to be
-replaced by a different one before step 9, as `docs/DECISIONS.md` records. Which one
-is not decided yet.
+None.
 
 ## Notes for the next session
 
 The findings of the consistency panel and the spec's design choices are settled, and
 are in `docs/DECISIONS.md`. Stages 1 to 3 are merged. Stage 4 is built on the branch
-`build-the-report`, which starts with the one fix kept from stage 3's review and the
-lines it added to `docs/agents/IMPROVE.md`. Next is step 9, once the example is
-chosen.
+`build-the-report`. Stage 5 is built in three pull requests, each under about 700
+changed lines: the example's two evals, then the check of an answer with the report as
+text and the command, then the README and the start instructions. The first is on the
+branch `build-the-example-evals`.

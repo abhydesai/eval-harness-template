@@ -22,9 +22,10 @@ package, `example/`, which the harness never imports.
 | `eval_harness/report_metric.py` | Completeness, the outcome, the number, the comparison and the counts |
 | `eval_harness/run_read.py` | The one entry point |
 | `eval_harness/render_read_report.py` | A read report as text |
-| `example/number_pipeline.py` | The made-up system under test |
-| `example/number_pipeline_eval.py` | An eval on it, with two metrics |
-| `example/__main__.py` | `uv run python -m example` runs one read and prints the report |
+| `example/recorded_agent_outputs.json` | Eight made-up tasks for an agent, each with the tool calls and the answer expected of it and the output recorded for it |
+| `example/recorded_agent.py` | The tasks, their seeds, and the system under test, which returns the output recorded for a seed |
+| `example/tool_call_accuracy_eval.py` | The eval of the agent's tool calls |
+| `example/end_result_correctness_eval.py` | The eval of the agent's final answers |
 
 ## Types
 
@@ -209,13 +210,15 @@ class ReadSettings:
 
 | Swap point | What is built | What a replacement must hold |
 |---|---|---|
-| `SystemUnderTest` | `number_pipeline`, in the example | It takes one seed and returns whatever the eval's readers can read. It may raise, and it may take longer than the time-out |
+| `SystemUnderTest` | `replay_recorded_outputs`, in the example | It takes one seed and returns whatever the eval's readers can read. It may raise, and it may take longer than the time-out |
 | `StopCheck` | `never_stop` | It returns true once the read is to stop. The harness does not ask it again after that |
 | The output | `render_read_report` | It takes a `ReadReport` and changes nothing in it |
-| The seeds | A tuple written in the example eval | Each seed has an id that no other seed has |
+| The seeds | `seeds_of`, from the tasks in the example's file | Each seed has an id that no other seed has |
+| `AnswerMatches`, in the example | None yet. The test passes a stand-in | It takes the expected answer and the agent's answer, and returns whether the agent's answer is right |
 
 A replacement is passed to `run_read` or built before it. No module of the harness
-changes.
+changes. `AnswerMatches` belongs to the example's second eval and not to the harness:
+how an answer is judged is particular to an eval.
 
 ## Functions
 
@@ -368,28 +371,48 @@ def render_read_report(report: ReadReport) -> str: ...
 
 ## The example
 
-`number_pipeline` takes a seed whose payload holds a tuple of whole numbers and an
-expected total. It has two steps. The first picks the even numbers. The second adds them
-up. It returns one object that holds what happened at each step.
+The example evaluates an agent that answers a question by calling tools. It does not
+run an agent. `example/recorded_agent_outputs.json` holds eight tasks, and for each one
+the output an agent returned for it: the tool calls it made, its final answer, and
+whether it finished. The tasks and the outputs are made up and written by hand, so that
+the read shows several states. `replay_recorded_outputs` is the system under test: it
+takes a seed and returns the output recorded for that task. A live agent takes its
+place as a function that returns its output in the same shape.
 
-| The seed's numbers | Even numbers | Total |
+There are two evals on the same tasks, each with one response, one metric and one run.
+
+| | Tool call accuracy | End result correctness |
 |---|---|---|
-| They hold at least one even number | The even numbers | Their sum |
-| They hold no even number | An empty list | Not in the object. The system adds nothing up when there is nothing to add. The object says the process completed |
-| They hold a negative number | An error, reported in the object | Not in the object. The object says the process did not complete |
+| Response | `tool_calls` | `final_answer` |
+| Reader | A list of calls, each a tool's name with parameters, is here, and so for an empty list. A call in another shape is the wrong shape. A call that holds an error is a reported error | Text is here. No answer is not here. Anything else, an empty text included, is the wrong shape |
+| Planned observations | One per task, gathering `tool_calls` | One per task, gathering `final_answer` |
+| Number | The share of Complete observations whose calls are the expected ones: the same tools in the same order with the same parameters | The share of Complete observations whose answer is right. A Skipped answer is right when the task expects no answer |
+| Floor | 0.7 | 0.8 |
+| Bar | At or above 0.8, on the number, with at least 5 Complete observations | At or above 0.8, on the number, with at least 5 Complete observations |
 
-The eval names two responses, `even_numbers` and `total`. In both of those cases
-the reader of `total` reports only that it is not here. The harness makes it Skipped in
-the first case, where the seed completed, and Not reached in the second. The eval has six seeds, one with no even number and one with a negative
-number, and two runs.
+Both evals use the same check that the process completed: the output says the agent
+finished.
 
-| Metric | Planned observations | Number | Floor | Bar |
-|---|---|---|---|---|
-| Totals that match | One per seed per run, gathering both responses | The share of Complete observations whose total equals the expected total. An observation whose total was Skipped matches when no total was expected | 0.8 | At or above 0.9, on the number, with at least 5 Complete observations |
-| Seeds with the same total in every run | One per seed, gathering both responses in both runs | The share of Complete observations whose total is the same in both runs | 0.5 | None |
+An answer is right when `AnswerMatches` says so: a function the second eval is given,
+which takes the expected answer and the agent's answer. The built one is not written
+yet, and the example's test read passes a stand-in written in the test.
 
-The seed with a negative number gives Degraded observations, and the seed with no even
-number gives Complete ones.
+What the eight recorded outputs hold, and what each eval makes of them:
+
+| Task | The recorded output | `tool_calls` | `final_answer` |
+|---|---|---|---|
+| `weather-in-lisbon` | The expected call, and a right answer | Succeeded, matches | Succeeded, right |
+| `weather-on-the-day-of-the-team-lunch` | The two expected calls, and a right answer | Succeeded, matches | Succeeded, right |
+| `train-fare-in-dollars` | A wrong parameter in the second call, and a wrong answer | Succeeded, does not match | Succeeded, wrong |
+| `two-hundred-euros-in-pounds` | A call that was not needed before the expected one, and a right answer | Succeeded, does not match | Succeeded, right |
+| `days-in-two-weeks` | No call, as expected, and a right answer | Succeeded, matches | Succeeded, right |
+| `book-a-flight-to-madrid` | No call and no answer, as expected: the agent has no tool for it, and it finished | Succeeded, matches | Skipped, right |
+| `weather-in-berlin-tomorrow` | The tool reported an error, and the agent did not finish | Errored | Not reached |
+| `date-of-the-dentist-appointment` | A call whose parameters are not an object, and a right answer | Malformed | Succeeded, right |
+
+For the Madrid task and the Berlin task the `final_answer` reader reports the same
+thing, that the answer is not here. The harness makes it Skipped for the Madrid task,
+because that seed completed, and Not reached for the Berlin task, because it did not.
 
 ## Rules
 
@@ -494,7 +517,8 @@ The whole
     caught. The read ends with it.
 27. No module of `eval_harness` imports `example`, and `pyproject.toml` lists no
     package needed at run time.
-28. The example read runs with no network and no key, and gives the outcomes, the
-    numbers and the counts written in its test.
+28. The example's two reads, with a stand-in written in the test for the check of an
+    answer, run with no network and no key, and give the outcomes, the numbers and the
+    counts written in the test.
 29. `seed_status_counts` holds, over all runs, the number of seeds in each of the three
     statuses, and the three add up to the seeds times the runs.
