@@ -240,7 +240,7 @@ nvtx = [
 
 [[package]]
 name = "eval-harness-template"
-version = "0.0.0"
+version = "2026.12.5"
 source = { virtual = "." }
 
 [package.dev-dependencies]

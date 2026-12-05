@@ -7,3 +7,25 @@ A version is named by its date and is a git tag of the same name. A second versi
 the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
+
+## 2026-12-05
+
+The first version. It holds everything `docs/SPEC.md` describes:
+
+- Added `run_read`, the one entry point. It takes an eval, a system under test and the
+  read's settings, and returns a report for each metric.
+- Added `Eval` and its parts, which an evaluation's author supplies: the seeds, the
+  runs, the responses with a reader each, the check that the process completed, and
+  the metrics.
+- The harness gives every response one of six states and every observation one of
+  three, works out completeness against each metric's floor, and gives a number only
+  when the outcome is Evaluable. `docs/spec/measurement-rules.md` holds the rules.
+- Added the swap points: the system under test, the stop check, the output, the seeds
+  and, in the example, the check of an answer.
+- Added `render_read_report`, which writes a read's report as text.
+- Added the example, in `example/`: two evals of an agent's recorded outputs, tool call
+  accuracy and end result correctness, with a public entailment model that judges the
+  final answers. `uv run --group entailment python -m example` runs both.
+- Added `docs/agents/START.md`, the steps an agent follows once to make the harness
+  someone's own, and the README sections on running the example, writing an
+  evaluation and the swap points.

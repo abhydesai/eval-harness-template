@@ -117,6 +117,7 @@ outcome. `example/tool_call_accuracy_eval.py` is a whole one in one short file.
 | Part | What it is |
 |---|---|
 | The seeds | The inputs, each a `Seed` with an id and a payload |
+| The runs | How many passes a read makes over the seeds |
 | The system under test | A function that takes a seed and returns anything the readers can read. It is passed to `run_read` and is not part of the `Eval` |
 | The responses | A name for each output the evaluation uses, each with a reader. A reader is given what a call returned and reports one of six things about its response: here, the wrong shape, an error the system reported, left out by the system, started and did not come back, or not here |
 | The check that the process completed | A function that is given what a call returned and says whether the system's process ran to its end. It tells Skipped from Not reached for a response that is not here |
@@ -201,7 +202,6 @@ would attach in the
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/agents/START.md` | The steps an agent follows in a repo started from this template |
-| `docs/work/build-the-harness.md` | The build steps |
 | `eval_harness/` | The package. `docs/spec/harness.md` lists its modules |
 | `example/` | The two example evaluations, the recorded outputs they read and the entailment check |
 | `tests/` | The tests |
