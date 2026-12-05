@@ -1,0 +1,116 @@
+"""Rules 13 to 15: an observation's state, its failure states, and unchanged responses."""
+
+from itertools import permutations, product
+
+import pytest
+
+from eval_harness.assemble_observations import assemble_observations, observation_state
+from eval_harness.eval_definition import PlannedObservation
+from eval_harness.measurement_states import (
+    ObservationState,
+    Response,
+    ResponseAddress,
+    ResponseState,
+)
+
+SUCCEEDED = ResponseState.SUCCEEDED
+SKIPPED = ResponseState.SKIPPED
+ERRORED = ResponseState.ERRORED
+MALFORMED = ResponseState.MALFORMED
+NOT_RETURNED = ResponseState.NOT_RETURNED
+NOT_REACHED = ResponseState.NOT_REACHED
+
+COMPLETE = ObservationState.COMPLETE
+DEGRADED = ObservationState.DEGRADED
+ABSENT = ObservationState.ABSENT
+
+
+def states_the_rules_allow(states: tuple[ResponseState, ...]) -> list[ObservationState]:
+    """Every observation state whose row in the measurement rules fits these states."""
+    present = {SUCCEEDED, ERRORED, MALFORMED}
+    failures = {ERRORED, MALFORMED, NOT_RETURNED, NOT_REACHED}
+    fitting = []
+    if all(state in {SUCCEEDED, SKIPPED} for state in states):
+        fitting.append(COMPLETE)
+    if any(s in present for s in states) and any(s in failures for s in states):
+        fitting.append(DEGRADED)
+    if not any(s in present for s in states) and any(
+        s in {NOT_RETURNED, NOT_REACHED} for s in states
+    ):
+        fitting.append(ABSENT)
+    return fitting
+
+
+@pytest.mark.parametrize(
+    ("states", "expected"),
+    [
+        ((SUCCEEDED, SKIPPED), COMPLETE),
+        ((SKIPPED, SKIPPED), COMPLETE),
+        ((SUCCEEDED, NOT_REACHED), DEGRADED),
+        ((ERRORED,), DEGRADED),
+        ((MALFORMED, NOT_RETURNED), DEGRADED),
+        ((NOT_REACHED, NOT_REACHED), ABSENT),
+        ((NOT_RETURNED,), ABSENT),
+        ((SKIPPED, SKIPPED, SKIPPED, SKIPPED, NOT_REACHED), ABSENT),
+    ],
+)
+def test_the_rows_of_the_measurement_rules_give_their_observation_state(
+    states: tuple[ResponseState, ...], expected: ObservationState
+) -> None:
+    assert observation_state(states) is expected
+
+
+def test_every_combination_up_to_three_responses_has_exactly_one_state() -> None:
+    for count in (1, 2, 3):
+        for states in product(ResponseState, repeat=count):
+            assert states_the_rules_allow(states) == [observation_state(states)]
+
+
+def test_the_order_of_the_responses_does_not_change_the_state() -> None:
+    for states in product(ResponseState, repeat=3):
+        orders = {observation_state(order) for order in permutations(states)}
+        assert len(orders) == 1
+
+
+def test_an_observation_that_gathers_no_response_is_refused() -> None:
+    with pytest.raises(ValueError, match="at least one response"):
+        observation_state([])
+
+
+def response(name: str, state: ResponseState) -> Response:
+    return Response(ResponseAddress(1, "seed-1", name), state)
+
+
+def assemble_one(*responses: Response) -> tuple:
+    by_address = {r.address: r for r in responses}
+    planned = [PlannedObservation("only", frozenset(by_address))]
+    (observation,) = assemble_observations(planned, by_address)
+    return observation, by_address
+
+
+def test_a_degraded_observation_is_marked_with_its_failure_states() -> None:
+    observation, _ = assemble_one(
+        response("a", SUCCEEDED), response("b", ERRORED), response("c", NOT_REACHED)
+    )
+    assert observation.state is DEGRADED
+    assert observation.failure_states == {ERRORED, NOT_REACHED}
+
+
+def test_complete_and_absent_observations_carry_no_failure_states() -> None:
+    complete, _ = assemble_one(response("a", SUCCEEDED), response("b", SKIPPED))
+    absent, _ = assemble_one(response("a", NOT_RETURNED), response("b", NOT_REACHED))
+    assert (complete.state, complete.failure_states) == (COMPLETE, frozenset())
+    assert (absent.state, absent.failure_states) == (ABSENT, frozenset())
+
+
+def test_assembly_gathers_only_the_planned_responses_and_leaves_them_unchanged() -> None:
+    gathered = Response(ResponseAddress(1, "seed-1", "a"), SUCCEEDED, value=[1, 2])
+    other = Response(ResponseAddress(2, "seed-1", "a"), ERRORED, kind="refused")
+    responses = {gathered.address: gathered, other.address: other}
+    planned = [PlannedObservation("first run", frozenset({gathered.address}))]
+
+    (observation,) = assemble_observations(planned, responses)
+
+    assert dict(observation.responses) == {gathered.address: gathered}
+    assert observation.responses[gathered.address] is gathered
+    assert responses == {gathered.address: gathered, other.address: other}
