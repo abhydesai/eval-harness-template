@@ -26,8 +26,8 @@ Stage 1
 
 Stage 2
 
-- [ ] 2. `measurement_states.py` and `assemble_observations.py`. Proof: rules 13 to 15.
-- [ ] 3. `eval_definition.py`, `swap_points.py` and `plan_read.py`, with the two
+- [x] 2. `measurement_states.py` and `assemble_observations.py`. Proof: rules 13 to 15.
+- [x] 3. `eval_definition.py`, `swap_points.py` and `plan_read.py`, with the two
       helpers for authors. Proof: rules 1 and 2.
 
 Stage 3
@@ -67,6 +67,6 @@ None.
 The documents are written, with the architecture diagram, and nothing is built. The
 findings of the consistency panel and the spec's design choices are settled, and are in
 `docs/DECISIONS.md`. Abhy confirmed `docs/SPEC.md` and `docs/TECH_STACK.md` on Dec 5
-2026, as `docs/agents/START.md` asks before the checks are set up. Step 1 is done on the
-branch `set-up-checks-and-ci`: `npm run check` passes and the `check` job passed on
-GitHub. Next is the pull request for stage 1, then step 2.
+2026, as `docs/agents/START.md` asks before the checks are set up. Stage 1 is merged.
+Stage 2, steps 2 and 3, is on the branch `build-states-and-plan`, with the two helpers
+in `eval_definition.py` and `never_stop` in `swap_points.py`. Next is stage 3, step 4.

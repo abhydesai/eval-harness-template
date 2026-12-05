@@ -1,0 +1,172 @@
+"""Everything an eval's author supplies: seeds, readers, metrics, bars and the eval."""
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from enum import Enum
+
+from eval_harness.measurement_states import Observation, ResponseAddress
+
+
+@dataclass(frozen=True)
+class Seed:
+    """One input sent into a read."""
+
+    id: str
+    payload: object
+
+
+# What a reader reports about one response. The harness turns the report into a state.
+@dataclass(frozen=True)
+class Here:
+    """The response is here, in the expected shape."""
+
+    value: object
+
+
+@dataclass(frozen=True)
+class WrongShape:
+    """The response is here, but not in the expected shape."""
+
+    kind: str | None = None
+
+
+@dataclass(frozen=True)
+class ReportedError:
+    """The system reported an error for the response."""
+
+    kind: str | None = None
+
+
+@dataclass(frozen=True)
+class LeftOutByTheSystem:
+    """The response is not here, because the system chose not to run its step."""
+
+
+@dataclass(frozen=True)
+class DidNotComeBack:
+    """The response was started, as what came back shows, and did not come back."""
+
+    kind: str | None = None
+
+
+@dataclass(frozen=True)
+class NotHere:
+    """The response is not here. The harness decides why from the seed's two events."""
+
+
+Finding = (
+    Here | WrongShape | ReportedError | LeftOutByTheSystem | DidNotComeBack | NotHere
+)
+Reader = Callable[[object], Finding]  # it is given what the call returned
+
+
+@dataclass(frozen=True)
+class ResponseSpec:
+    """One response the eval names, with the reader that finds it in what came back."""
+
+    name: str
+    read: Reader
+
+
+@dataclass(frozen=True)
+class PlannedObservation:
+    """An observation a metric expects, and the responses it gathers."""
+
+    id: str
+    gathers: frozenset[ResponseAddress]
+
+
+PlanObservations = Callable[[Sequence[Seed], int], Sequence[PlannedObservation]]
+
+
+@dataclass(frozen=True)
+class Estimate:
+    """A metric's number, and the lower bound of its interval if it has one."""
+
+    number: float
+    lower_bound: float | None = None
+
+
+Calculate = Callable[[Sequence[Observation]], Estimate]  # Complete observations only
+
+
+@dataclass(frozen=True)
+class Criterion:
+    """One thing the data must meet before the number is compared with the target."""
+
+    description: str
+    is_met: Callable[[Sequence[Observation]], bool]  # Complete observations only
+
+
+class Compared(Enum):
+    NUMBER = "the number"
+    LOWER_BOUND = "the lower bound of its interval"
+
+
+class Direction(Enum):
+    AT_OR_ABOVE = "at or above"
+    AT_OR_BELOW = "at or below"
+
+
+@dataclass(frozen=True)
+class Bar:
+    """A metric's target, how the number is compared with it, and the data criteria."""
+
+    target: float
+    compared: Compared
+    direction: Direction
+    words_when_met: str
+    words_when_not_met: str
+    criteria: tuple[Criterion, ...] = ()
+
+
+@dataclass(frozen=True)
+class Metric:
+    """One number an eval computes, with its planned observations, floor and bar."""
+
+    name: str
+    plan_observations: PlanObservations
+    calculate: Calculate
+    completeness_floor: float  # from 0.0 to 1.0
+    bar: Bar | None = None
+
+
+ProcessCompleted = Callable[[object], bool]  # it is given what the call returned
+
+
+@dataclass(frozen=True)
+class Eval:
+    """A set of metrics, with the seeds, the runs and the responses they use."""
+
+    name: str
+    seeds: tuple[Seed, ...]
+    runs: int
+    responses: tuple[ResponseSpec, ...]
+    process_completed: ProcessCompleted
+    metrics: tuple[Metric, ...]
+
+
+def one_observation_per_seed_per_run(response_names: Sequence[str]) -> PlanObservations:
+    """Plan one observation for each seed in each run, gathering the named responses."""
+
+    def plan(seeds: Sequence[Seed], runs: int) -> Sequence[PlannedObservation]:
+        return [
+            PlannedObservation(
+                id=f"{seed.id}, run {run}",
+                gathers=frozenset(
+                    ResponseAddress(run, seed.id, name) for name in response_names
+                ),
+            )
+            for run in range(1, runs + 1)
+            for seed in seeds
+        ]
+
+    return plan
+
+
+def at_least_complete_observations(count: int) -> Criterion:
+    """A criterion that is met by `count` or more Complete observations."""
+    return Criterion(
+        description=f"at least {count} Complete observations",
+        is_met=lambda complete_observations: len(complete_observations) >= count,
+    )

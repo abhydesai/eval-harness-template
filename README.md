@@ -19,7 +19,8 @@ any other program. Nothing in the project belongs to one kind of system or one d
 
 ## Status
 
-The checks and the CI workflow are set up, and no part of the harness is built yet.
+The states, assembly, an eval's definition and the plan of a read are built. The calls
+to the system, the report and the example are not yet.
 `docs/SPEC.md` describes what will be built, and `docs/work/build-the-harness.md` holds
 the build steps. This README gains the commands that run the example when they exist.
 
@@ -74,7 +75,7 @@ with where each would attach in the
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/work/build-the-harness.md` | The build steps |
-| `eval_harness/` | The package, which holds nothing yet |
+| `eval_harness/` | The package. `docs/spec/harness.md` lists its modules |
 | `tests/` | The tests |
 | `package.json`, `pyproject.toml`, `lefthook.yml`, `.gitleaks.toml` | The checks and the pre-commit hook |
 | `.github/workflows/ci.yaml` | The `check` job, which runs `npm run check` on every push |

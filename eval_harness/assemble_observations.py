@@ -1,0 +1,52 @@
+"""Assembly: gather each planned observation's responses and set its state from theirs."""
+
+from collections.abc import Iterable, Mapping, Sequence
+
+from eval_harness.eval_definition import PlannedObservation
+from eval_harness.measurement_states import (
+    FAILURE_STATES,
+    PRESENT_STATES,
+    Observation,
+    ObservationState,
+    Response,
+    ResponseAddress,
+    ResponseState,
+)
+
+
+def observation_state(states: Iterable[ResponseState]) -> ObservationState:
+    """Give the state of an observation from the states of the responses it gathers."""
+    gathered = set(states)
+    if not gathered:
+        raise ValueError("an observation gathers at least one response")
+    if not gathered & FAILURE_STATES:
+        return ObservationState.COMPLETE
+    if gathered & PRESENT_STATES:
+        return ObservationState.DEGRADED
+    # A failure that is not present is Not returned or Not reached.
+    return ObservationState.ABSENT
+
+
+def assemble_observations(
+    planned: Sequence[PlannedObservation],
+    responses: Mapping[ResponseAddress, Response],
+) -> tuple[Observation, ...]:
+    """Build each planned observation from the read's responses, which stay unchanged."""
+    return tuple(_assemble_one(plan, responses) for plan in planned)
+
+
+def _assemble_one(
+    plan: PlannedObservation, responses: Mapping[ResponseAddress, Response]
+) -> Observation:
+    # Every address is in `responses`: `plan_read` checks each one against the eval, and
+    # a read gives one response for every run, seed and response name.
+    gathered = {address: responses[address] for address in plan.gathers}
+    states = {response.state for response in gathered.values()}
+    state = observation_state(states)
+    degraded = state is ObservationState.DEGRADED
+    return Observation(
+        id=plan.id,
+        state=state,
+        responses=gathered,
+        failure_states=frozenset(states & FAILURE_STATES) if degraded else frozenset(),
+    )

@@ -1,0 +1,26 @@
+"""The types of the swap points, the read's settings, and the built stop check."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from eval_harness.eval_definition import Seed
+
+# It takes one seed and returns whatever the eval's readers can read. It may raise, and
+# it may take longer than the time-out.
+SystemUnderTest = Callable[[Seed], object]
+
+# It returns true once the read is to stop, and true on every call after that.
+StopCheck = Callable[[], bool]
+
+
+@dataclass(frozen=True)
+class ReadSettings:
+    """What a read sets for its calls: the time-out of each attempt, and the retries."""
+
+    time_out_seconds: float
+    retries: int
+
+
+def never_stop() -> bool:
+    """The built stop check, which lets every read run to its end."""
+    return False

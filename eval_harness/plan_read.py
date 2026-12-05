@@ -1,0 +1,95 @@
+"""The check of an eval before any call, and each metric's planned observations."""
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+
+from eval_harness.eval_definition import Eval, Metric, PlannedObservation
+from eval_harness.measurement_states import ResponseAddress
+from eval_harness.swap_points import ReadSettings
+
+
+class EvalDefinitionError(ValueError):
+    """An eval or a read's settings break a rule that is checked before the read."""
+
+
+@dataclass(frozen=True)
+class ReadPlan:
+    """A checked eval with its settings and every metric's planned observations."""
+
+    evaluation: Eval
+    settings: ReadSettings
+    planned_observations: Mapping[str, tuple[PlannedObservation, ...]]  # by metric name
+
+
+def plan_read(evaluation: Eval, settings: ReadSettings) -> ReadPlan:
+    """Check the eval and the settings, and fix every metric's planned observations."""
+    _check_settings(settings)
+    _check_seeds_runs_and_responses(evaluation)
+    _require_distinct((metric.name for metric in evaluation.metrics), "metric name")
+    planned = {
+        metric.name: _plan_metric(metric, evaluation) for metric in evaluation.metrics
+    }
+    return ReadPlan(evaluation, settings, planned)
+
+
+def _check_settings(settings: ReadSettings) -> None:
+    if settings.time_out_seconds <= 0:
+        raise EvalDefinitionError("the time-out must be above 0")
+    if settings.retries < 0:
+        raise EvalDefinitionError("the retries must be 0 or more")
+
+
+def _check_seeds_runs_and_responses(evaluation: Eval) -> None:
+    if evaluation.runs < 1:
+        raise EvalDefinitionError("an eval has 1 or more runs")
+    if not evaluation.seeds:
+        raise EvalDefinitionError("an eval has at least one seed")
+    if not evaluation.responses:
+        raise EvalDefinitionError("an eval names at least one response")
+    _require_distinct((seed.id for seed in evaluation.seeds), "seed id")
+    _require_distinct((spec.name for spec in evaluation.responses), "response name")
+
+
+def _require_distinct(values: Iterable[str], what: str) -> None:
+    seen: set[str] = set()
+    for value in values:
+        if value in seen:
+            raise EvalDefinitionError(f"the {what} {value!r} is used more than once")
+        seen.add(value)
+
+
+def _plan_metric(metric: Metric, evaluation: Eval) -> tuple[PlannedObservation, ...]:
+    """Call the metric's plan once, with the seeds and the runs only, and check it."""
+    if not 0.0 <= metric.completeness_floor <= 1.0:
+        raise EvalDefinitionError(f"the floor of {metric.name!r} must be from 0 to 1")
+    planned = tuple(metric.plan_observations(evaluation.seeds, evaluation.runs))
+    if not planned:
+        raise EvalDefinitionError(f"{metric.name!r} plans no observation")
+    _require_distinct(
+        (observation.id for observation in planned),
+        f"observation id of {metric.name!r}",
+    )
+    for observation in planned:
+        _check_addresses(observation, metric, evaluation)
+    return planned
+
+
+def _check_addresses(
+    observation: PlannedObservation, metric: Metric, evaluation: Eval
+) -> None:
+    where = f"observation {observation.id!r} of {metric.name!r}"
+    if not observation.gathers:
+        raise EvalDefinitionError(f"{where} gathers no response")
+    seed_ids = {seed.id for seed in evaluation.seeds}
+    names = {spec.name for spec in evaluation.responses}
+    for address in observation.gathers:
+        if not _is_in_the_eval(address, evaluation.runs, seed_ids, names):
+            raise EvalDefinitionError(f"{where} gathers {address}, not in the eval")
+
+
+def _is_in_the_eval(
+    address: ResponseAddress, runs: int, seed_ids: set[str], names: set[str]
+) -> bool:
+    return (
+        1 <= address.run <= runs and address.seed_id in seed_ids and address.name in names
+    )

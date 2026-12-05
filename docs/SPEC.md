@@ -40,8 +40,17 @@ built implementation that someone starting from the template is likely to replac
 
 ## What is built
 
-The checks and the CI workflow are set up. No part of the harness is built yet. Update
-this section in the change that builds a part.
+Built so far, with the checks and the CI workflow:
+
+- The states, a response and an observation, in `measurement_states.py`.
+- Assembly, in `assemble_observations.py`.
+- What an eval's author supplies, in `eval_definition.py`, with the two helpers.
+- The types of the swap points and the read's settings, in `swap_points.py`.
+- The check of an eval and the planned observations, in `plan_read.py`.
+
+Not built yet: the calls to the system, the readers' reports turned into states, the
+outcomes, the report, `run_read` and the example. Update this section in the change
+that builds a part.
 
 ## How it works
 
