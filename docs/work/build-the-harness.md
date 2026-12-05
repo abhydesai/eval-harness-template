@@ -1,0 +1,70 @@
+# Build the harness
+
+Status: planned
+
+## What and why
+
+Build the harness that `docs/SPEC.md`, `docs/spec/measurement-rules.md` and
+`docs/spec/harness.md` describe. Nothing exists yet beyond the documents.
+
+## Spec
+
+`docs/SPEC.md` and the two files in `docs/spec/`. The rule numbers below are the ones in
+`docs/spec/harness.md`.
+
+## Plan
+
+Each step ends with `npm run check` passing. Each stage is one pull request, with a
+review before its merge.
+
+Stage 1
+
+- [ ] 1. Checks, hooks and CI as `docs/agents/CHECKS.md` describes, for the Python half
+      only, with the agent hooks for Claude Code. The architecture diagram for
+      `docs/SPEC.md`. Proof: `npm run check` passes on a placeholder module and test,
+      and the `check` job passes on GitHub. Then delete `docs/agents/START.md` and
+      "Starting a new project" from `AGENTS.md`.
+
+Stage 2
+
+- [ ] 2. `measurement_states.py` and `assemble_observations.py`. Proof: rules 13 to 15.
+- [ ] 3. `eval_definition.py`, `swap_points.py` and `plan_read.py`, with the two
+      helpers for authors. Proof: rules 1 and 2.
+
+Stage 3
+
+- [ ] 4. `read_responses.py`, with call results written in the tests. Proof: rules 4 to
+      6, 8 and 12.
+- [ ] 5. `call_with_time_out.py`. Proof: rule 7, with a system in the test that waits
+      on an event.
+- [ ] 6. `collect_responses.py`. Proof: rules 3 and 9 to 11.
+
+Stage 4
+
+- [ ] 7. `report_metric.py`. Proof: rules 16 to 25, with observations built in the
+      test.
+- [ ] 8. `run_read.py`. Proof: rules 26 and 29, and one read through a system in the test that
+      gives a Complete, a Degraded and an Absent observation, with the whole report
+      checked.
+
+Stage 5
+
+- [ ] 9. `example/` and `render_read_report.py`. Proof: rules 27 and 28. By hand,
+      `uv run python -m example` prints a report, and its numbers are checked against
+      counts worked by hand.
+- [ ] 10. The README: how to run the example, how to write an eval, the swap points and
+      the files. The architecture diagram is checked against the code. Proof: on a
+      fresh clone, the README's steps alone add a third metric to the example eval.
+
+## Open questions
+
+- Whether this template gets its own `docs/agents/START.md` for someone who starts from
+  it.
+
+## Notes for the next session
+
+The documents are written and nothing is built. Nothing is committed. The findings of
+the consistency panel and the spec's design choices are settled, and are in
+`docs/DECISIONS.md`. Abhy confirmed `docs/SPEC.md` and `docs/TECH_STACK.md` on Dec 5
+2026, as `docs/agents/START.md` asks before the checks are set up. Start at step 1
+after the first commit.

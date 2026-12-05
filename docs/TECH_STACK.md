@@ -1,0 +1,30 @@
+# Tech stack
+
+The main technology choices for this repo: one line per choice, saying what it is and why
+it was chosen, for example the language and framework of the frontend and of the backend,
+the database, and where the app is hosted. The dependency files list every package, so
+this file lists only the choices a change should not go against. The test, lint and format
+tools are in `docs/agents/CHECKS.md`.
+
+Update it in the same change that adds or replaces a choice.
+
+## Choices
+
+- Python 3.12. The typing the code uses is in the standard library.
+- The standard library only at run time: `dataclasses`, `enum`, `threading` and
+  `typing`. There is nothing to install, no key and no network, and every rule can be
+  read in the code.
+- An eval is written as frozen Python data and functions, and not in a settings file. A
+  calculation is already code, and a settings file would need a second language for it.
+- A library, with no service and no general command line. `uv run python -m example`
+  runs the example read.
+- A daemon thread per call for the time-out. It works for any ordinary function, and it
+  cannot keep the program from ending. `asyncio` would make every system under test
+  asynchronous.
+- No database and no saved read. A read returns its report as data.
+- `uv` to run the example and the tests. It is the Python tool in
+  `docs/agents/CHECKS.md`.
+- pytest, `ruff` and `ty` for the checks, as `docs/agents/CHECKS.md` gives for a Python
+  backend. This repo has no frontend, so it sets up only that half.
+- `npm run check` to run the checks, with `lefthook` for the pre-commit hook, as
+  `docs/agents/CHECKS.md` names them. Node.js is needed for the checks only.

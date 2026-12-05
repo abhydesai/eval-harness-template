@@ -1,0 +1,213 @@
+# Decisions
+
+A dated log of decisions about this repo: what was chosen, and what was turned down or not
+built.
+
+## Keeping this log
+
+- Add an entry when the user decides for or against something that someone might later
+  question or redo, for example a feature that was considered and not built. Leave out
+  routine implementation detail.
+- Add new entries at the end. Don't edit old entries. To reverse a decision, add a new
+  entry that names the one it replaces.
+- Before proposing a new approach or feature, search this file for an earlier decision on
+  it.
+- When this file gets long, move the older entries to `docs/decisions/` and link to them
+  from here.
+
+## Entry format
+
+```markdown
+### YYYY-MM-DD: the decision in one sentence
+
+- Why: the reason, in a sentence or two.
+- Rejected or not built: what was turned down, and why.
+```
+
+## Log
+
+### 2026-12-05: every evaluation follows one set of measurement rules, which the harness holds
+
+- Why: without common rules each evaluation handles failures and missing data in its
+  own way, and the same rules get written again for every evaluation.
+- Rejected or not built: an evaluation that supplies its own rule for a state, for
+  completeness or for an outcome.
+
+### 2026-12-05: the project belongs to no one kind of system and no one domain
+
+- Why: the same harness is meant to evaluate a model, a retrieval step, a pipeline or
+  any other program.
+- Rejected or not built: names, types, rules or example data taken from one use.
+
+### 2026-12-05: the harness does not run the system's workflow
+
+- Why: a system under test already has its own process and runs it itself. The
+  evaluation's data comes from what that process emits or returns, so it follows the
+  process without the harness knowing it.
+- Rejected or not built: an eval that declares the system's calls and their
+  dependencies, with a harness that runs them one by one. All four specs of the design
+  panel built this, because the brief described the harness as the caller of each step.
+
+### 2026-12-05: the harness finds each response by name, through a reader the eval's author writes
+
+- Why: a system may return one object that holds every response. The harness then only
+  needs to ask, for each response an observation expects, whether it is there and what
+  happened to it.
+- Rejected or not built: a system under test that gives its own responses their states.
+
+### 2026-12-05: an observation has no order
+
+- Why: the order of steps matters while the responses are collected. Once they are
+  collected, an observation's state comes from the states of its responses alone, and
+  the calculation does not depend on which came first.
+- Rejected or not built: an observation that holds its responses in sequence.
+
+### 2026-12-05: an observation whose responses are all Skipped is Complete, and the Absent row no longer holds for Skipped alone
+
+- Why: as first written, an observation with every response Skipped was both Complete
+  and Absent. Absent is now: no response is present, and at least one is Not returned or
+  Not reached.
+- Rejected or not built: all Skipped as Absent; a state that depends on why each
+  response was Skipped.
+
+### 2026-12-05: a step the system does not run is Skipped and blocks nothing
+
+- Why: Skipped is not a failure, and a step can be left out for a legitimate reason. In
+  a process that runs A, then B or C, then D, an input that takes C has B Skipped and D
+  in the state it earned.
+- Rejected or not built: every Skipped response making the responses after it Skipped.
+
+### 2026-12-05: each response declares which responses it comes after, and the harness uses that only to label missing responses
+
+- Why: when a process stops and two responses are missing, one carries the failure and
+  the other is Skipped, so that the failure is counted once. What came back does not say
+  which is which.
+- Rejected or not built: timestamps, since a step that never ran has no time; no order
+  at all, which counts one stop once per missing response; leaving it to each reader,
+  which repeats the same logic in every evaluation. A rule that an observation must
+  gather a response together with every response it depends on was agreed and then
+  withdrawn, when the harness stopped running the workflow.
+
+### 2026-12-05: a read can stop while a call is running
+
+- Why: the system runs its own process and can be stopped partway. The response that
+  was next is Not reached and the ones after it are Skipped.
+- Rejected or not built: a read that stops only between seeds.
+
+### 2026-12-05: what the measurement rules did not say, as settled for this template
+
+- Why: the design panel found these gaps, and each answer adds the least new behaviour.
+  A call with a failed response is sent again whole, and the last attempt replaces every
+  response of the call. Each attempt gets the full time-out, with no wait between
+  attempts. A response missing from what a call returned is Not returned. The reader
+  decides whether an empty list is valid, and one it rejects is Malformed. A stop is
+  final. A metric's response failures cover the responses that metric gathers, each
+  counted once. A metric with no planned observations is rejected before the read. A
+  calculation that raises ends the read.
+- Rejected or not built: a spend cap, because the rules do not say how spend is
+  measured; a comparison on an upper bound, because the rules name only the lower bound.
+
+### 2026-12-05: the spec is written from the design panel's four specs and the decisions above, with no second panel run
+
+- Why: the part of the four specs that no longer holds, the declared calls, is the part
+  these decisions replace. The states, assembly, the outcomes, the bar and the report
+  are taken from the four specs.
+- Rejected or not built: a second panel run with a corrected brief.
+
+### 2026-12-05: Not reached means the process was stopped before the step, and Not returned means the step was started and did not come back
+
+- Why: whether the seed was never sent, or something failed between two steps, is the
+  same from the point of view of the response: the process was stopped before it. This replaces the
+  entry above, "a read can stop while a call is running", in how the two states are
+  told apart. The harness knows by itself whether a seed was sent. Whether a step inside
+  a call was started is reported by that response's reader.
+- Rejected or not built: Not reached only for a seed that was never sent, which would
+  give Not returned to a step that nothing ever started.
+
+### 2026-12-05: what each response comes after is called the process map
+
+- Why: "declared sequence" and "plan rule" were unclear names. The process map is what
+  the eval's author declares. It is not run by the harness.
+- Rejected or not built: timestamps as the source of the order.
+
+### 2026-12-05: a step the process was stopped before is always Not reached, and Skipped means only that the system chose to leave the step out
+
+- Why: a step that was not reached because an earlier step failed is no different from
+  a step whose seed was never sent. In both Skipped and Not reached the step never ran,
+  and what separates them is why: the system chose to leave it out, or something stopped
+  the process first. So such a step is Not reached and not Skipped. An observation that gathers only a later step is then Absent when an earlier
+  step failed, with no further rule. This replaces two entries above: "each response
+  declares which responses it comes after", and "what each response comes after is
+  called the process map". The harness holds no process map.
+- Rejected or not built: a response after a failure as Skipped, so that a failure is
+  counted once. One problem can now give several response failures, each a true
+  statement about its response. Counting a problem once, at the step where it began, is
+  a later reading of the report against the system's own process, and is not built.
+  Also turned down: a check that an observation gathers the responses before the ones
+  it gathers; a Skipped that remembers whether a failure caused it.
+
+### 2026-12-05: the measurement rules were checked for consistency by a model panel
+
+- Why: the rules are meant to hold for every evaluation, so they were given to four
+  models to find contradictions, ambiguities and gaps. The wording fixes they found are
+  applied. Their findings that need a decision are in
+  `docs/work/build-the-harness.md`.
+- Rejected or not built: a meaning of "present" that covers only Succeeded.
+
+### 2026-12-05: every seed has two events, started and completed, and they tell Skipped from Not reached
+
+- Why: when a response is not there, the reason is what separates the two states, and a
+  reader often cannot see the reason, least of all for the last step. If the seed
+  completed, the process finished without the step, so the system left it out and it is
+  Skipped. If the seed did not start, or started and did not complete, something stopped
+  the process and it is Not reached.
+- Rejected or not built: leaving every reader to work out the reason. A reader that can
+  see more, such as the other branch being taken on a process that did not complete,
+  still says so and that stands.
+
+### 2026-12-05: a call that raises an error gives Errored to every response of the call
+
+- Why: this is the framework's rule. A call that threw is Errored, and Errored is
+  present, so an observation that gathers such a response is Degraded. Not returned is
+  kept apart because it is sometimes not known whether that response errored or was
+  lost.
+- Rejected or not built: Not returned with the kind "call error", which would make the
+  observation Absent, the same as for a time-out.
+
+### 2026-12-05: a metric is Evaluable only when at least one observation is Complete
+
+- Why: a metric with a floor of 0 and no Complete observation was Evaluable with
+  nothing to compute its number from. It is now Ineligible, whatever the floor. The
+  read finishes and its other metrics keep their results.
+- Rejected or not built: leaving it to the calculation, which raises and ends the whole
+  read.
+
+### 2026-12-05: a response that is not in what a call returned is Skipped or Not reached, from the seed's two events
+
+- Why: this names what the entry "every seed has two events" already changed. It
+  replaces one sentence of the entry "what the measurement rules did not say": "A
+  response missing from what a call returned is Not returned". The rest of that entry
+  stands.
+- Rejected or not built: Not returned for a response with no sign that it started.
+
+### 2026-12-05: the remaining findings of the consistency panel and the spec's design choices are settled
+
+- Why: Abhy left these to the agent ("you can make the calls"). A reader reports
+  "started and did not come back" only when what came back shows the response started,
+  and "not here" otherwise. The report gives the number of Complete observations in
+  which no response Succeeded. The retries rule says that a response that Succeeded on
+  one attempt can end as a failure. The design choices stand as the spec has them: one
+  time-out and one number of retries per read; a daemon thread for the time-out; a call
+  that is running when the read stops is left to finish; the calculation returns the
+  number and an optional lower bound; the harness compares the number with the target,
+  in one of two directions; a finer kind is a string on the response, counted in the
+  report; the report is text; the example is over whole numbers; a seed's started event
+  is recorded when the harness sends the seed.
+- Rejected or not built: a time-out and retries per kind of call, as the framework has
+  them, which `docs/SPEC.md` lists under what is not built; a retry that counts a call
+  as failed only for the responses some observation gathers.
+
+### 2026-12-05: the repo is public, under the MIT license
+
+- Why: it is a template for anyone to start from, as the other templates are.
+- Rejected or not built: a private repo.

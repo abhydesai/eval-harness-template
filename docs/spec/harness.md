@@ -1,0 +1,463 @@
+# The harness in detail
+
+What `docs/SPEC.md` leaves out: the modules, the types, the swap points, the functions,
+how a read proceeds, the example and the rules the tests check. The measurement rules
+themselves are in `docs/spec/measurement-rules.md`, and this file uses their terms.
+
+## Modules
+
+The package is `eval_harness/`, on the standard library only. The example is a separate
+package, `example/`, which the harness never imports.
+
+| Module | What it holds |
+|---|---|
+| `eval_harness/measurement_states.py` | The three sets of states, `Response`, `Observation`, and which states are failures and which are present |
+| `eval_harness/eval_definition.py` | Everything an eval's author supplies: `Seed`, `ResponseSpec`, what a reader reports, `Metric`, `Bar` and `Eval` |
+| `eval_harness/swap_points.py` | The types of the swap points, and `ReadSettings` |
+| `eval_harness/plan_read.py` | The check of an eval, and the planned observations |
+| `eval_harness/call_with_time_out.py` | One call to the system under test, under the time-out |
+| `eval_harness/read_responses.py` | From what one call gave back to the state of every response of that seed and run |
+| `eval_harness/collect_responses.py` | The loop over runs and seeds, the retries and the stop |
+| `eval_harness/assemble_observations.py` | Assembly |
+| `eval_harness/report_metric.py` | Completeness, the outcome, the number, the comparison and the counts |
+| `eval_harness/run_read.py` | The one entry point |
+| `eval_harness/render_read_report.py` | A read report as text |
+| `example/number_pipeline.py` | The made-up system under test |
+| `example/number_pipeline_eval.py` | An eval on it, with two metrics |
+| `example/__main__.py` | `uv run python -m example` runs one read and prints the report |
+
+## Types
+
+Every record is a frozen dataclass. Runs are numbered from 1.
+
+```python
+class ResponseState(Enum):
+    SUCCEEDED = "Succeeded"
+    SKIPPED = "Skipped"
+    ERRORED = "Errored"
+    MALFORMED = "Malformed"
+    NOT_RETURNED = "Not returned"
+    NOT_REACHED = "Not reached"
+
+
+class ObservationState(Enum):
+    COMPLETE = "Complete"
+    DEGRADED = "Degraded"
+    ABSENT = "Absent"
+
+
+class Outcome(Enum):
+    INELIGIBLE = "Ineligible"
+    NOT_QUALIFIED = "Not qualified"
+    EVALUABLE = "Evaluable"
+
+
+class ResponseAddress:
+    run: int
+    seed_id: str
+    name: str
+
+
+class Response:
+    address: ResponseAddress
+    state: ResponseState
+    value: object = None      # set only when Succeeded
+    kind: str | None = None   # a finer kind under the state
+
+
+class SeedStatus(Enum):
+    NOT_STARTED = "Not started"
+    STARTED_NOT_COMPLETED = "Started, not completed"
+    COMPLETED = "Completed"
+
+
+class Observation:
+    id: str
+    state: ObservationState
+    responses: Mapping[ResponseAddress, Response]
+    failure_states: frozenset[ResponseState]   # not empty only when Degraded
+```
+
+## What an eval's author supplies
+
+```python
+class Seed:
+    id: str
+    payload: object
+
+
+# What a reader reports about one response.
+class Here:
+    value: object
+
+class WrongShape:
+    kind: str | None = None
+
+class ReportedError:
+    kind: str | None = None
+
+class LeftOutByTheSystem:    # the system chose not to run the step
+    pass
+
+class DidNotComeBack:    # it was started, and what came back shows that
+    kind: str | None = None
+
+class NotHere:    # the harness decides from the seed's two events
+    pass
+
+Finding = (
+    Here | WrongShape | ReportedError | LeftOutByTheSystem | DidNotComeBack | NotHere
+)
+Reader = Callable[[object], Finding]   # it is given what the call returned
+
+
+class ResponseSpec:
+    name: str
+    read: Reader
+
+
+class PlannedObservation:
+    id: str
+    gathers: frozenset[ResponseAddress]
+
+PlanObservations = Callable[[Sequence[Seed], int], Sequence[PlannedObservation]]
+
+
+class Estimate:
+    number: float
+    lower_bound: float | None = None
+
+Calculate = Callable[[Sequence[Observation]], Estimate]   # Complete observations only
+
+
+class Criterion:
+    description: str
+    is_met: Callable[[Sequence[Observation]], bool]   # Complete observations only
+
+
+class Compared(Enum):
+    NUMBER = "the number"
+    LOWER_BOUND = "the lower bound of its interval"
+
+
+class Direction(Enum):
+    AT_OR_ABOVE = "at or above"
+    AT_OR_BELOW = "at or below"
+
+
+class Bar:
+    target: float
+    compared: Compared
+    direction: Direction
+    words_when_met: str
+    words_when_not_met: str
+    criteria: tuple[Criterion, ...] = ()
+
+
+class Metric:
+    name: str
+    plan_observations: PlanObservations
+    calculate: Calculate
+    completeness_floor: float   # from 0.0 to 1.0
+    bar: Bar | None = None
+
+
+ProcessCompleted = Callable[[object], bool]   # it is given what the call returned
+
+
+class Eval:
+    name: str
+    seeds: tuple[Seed, ...]
+    runs: int
+    responses: tuple[ResponseSpec, ...]
+    process_completed: ProcessCompleted
+    metrics: tuple[Metric, ...]
+```
+
+The fields of `Eval` are what an author supplies. They are not swap points. None of them
+can change a state, completeness, an outcome or a count: an author's function is given
+data and returns data, and the harness decides the rest.
+
+Two helpers for authors are built:
+
+```python
+def one_observation_per_seed_per_run(response_names: Sequence[str]) -> PlanObservations: ...
+def at_least_complete_observations(count: int) -> Criterion: ...
+```
+
+## Swap points
+
+```python
+SystemUnderTest = Callable[[Seed], object]
+StopCheck = Callable[[], bool]
+
+
+class ReadSettings:
+    time_out_seconds: float
+    retries: int
+```
+
+| Swap point | What is built | What a replacement must hold |
+|---|---|---|
+| `SystemUnderTest` | `number_pipeline`, in the example | It takes one seed and returns whatever the eval's readers can read. It may raise, and it may take longer than the time-out |
+| `StopCheck` | `never_stop` | It returns true once the read is to stop, and true on every call after that |
+| The output | `render_read_report` | It takes a `ReadReport` and changes nothing in it |
+| The seeds | A tuple written in the example eval | Each seed has an id that no other seed has |
+
+A replacement is passed to `run_read` or built before it. No module of the harness
+changes.
+
+## Functions
+
+```python
+class EvalDefinitionError(ValueError): ...
+
+class ReadPlan:
+    evaluation: Eval
+    settings: ReadSettings
+    planned_observations: Mapping[str, tuple[PlannedObservation, ...]]   # by metric name
+
+def plan_read(evaluation: Eval, settings: ReadSettings) -> ReadPlan: ...
+
+
+# What one call gave back.
+class Returned:
+    value: object
+
+class Raised:
+    message: str
+
+class TimedOut:
+    pass
+
+class NotSent:
+    pass
+
+CallResult = Returned | Raised | TimedOut | NotSent
+
+def call_with_time_out(
+    system: SystemUnderTest, seed: Seed, time_out_seconds: float
+) -> CallResult: ...
+
+def read_responses(
+    specs: Sequence[ResponseSpec],
+    run: int,
+    seed: Seed,
+    call_result: CallResult,
+    seed_status: SeedStatus,
+) -> tuple[Response, ...]: ...
+
+def seed_status(call_result: CallResult, process_completed: ProcessCompleted) -> SeedStatus: ...
+
+def never_stop() -> bool: ...
+
+class Collected:
+    responses: Mapping[ResponseAddress, Response]
+    seed_statuses: Mapping[tuple[int, str], SeedStatus]   # by run and seed id
+
+def collect_responses(
+    plan: ReadPlan, system: SystemUnderTest, should_stop: StopCheck
+) -> Collected: ...
+
+def observation_state(states: Iterable[ResponseState]) -> ObservationState: ...
+
+def assemble_observations(
+    planned: Sequence[PlannedObservation],
+    responses: Mapping[ResponseAddress, Response],
+) -> tuple[Observation, ...]: ...
+
+
+class CountAndShare:
+    count: int
+    share: float   # of the planned observations
+
+class MetricReport:
+    metric_name: str
+    outcome: Outcome
+    number: float | None                 # only when Evaluable
+    lower_bound: float | None            # only when Evaluable and the calculation gave one
+    against_target: str | None           # the bar's words; only when Evaluable with a bar
+    completeness: float
+    completeness_floor: float
+    planned_count: int
+    complete_count: int
+    complete_with_none_succeeded_count: int   # Complete, and every response Skipped
+    degraded: CountAndShare
+    absent: CountAndShare
+    response_failures: Mapping[ResponseState, int]             # the four failure states
+    response_failure_kinds: Mapping[tuple[ResponseState, str], int]
+
+def report_metric(metric: Metric, observations: Sequence[Observation]) -> MetricReport: ...
+
+
+class ReadReport:
+    eval_name: str
+    responses: Mapping[ResponseAddress, Response]
+    seed_statuses: Mapping[tuple[int, str], SeedStatus]
+    seed_status_counts: Mapping[SeedStatus, int]
+    metric_reports: tuple[MetricReport, ...]
+
+def run_read(
+    evaluation: Eval,
+    system: SystemUnderTest,
+    settings: ReadSettings,
+    should_stop: StopCheck = never_stop,
+) -> ReadReport: ...
+
+def render_read_report(report: ReadReport) -> str: ...
+```
+
+## How a read proceeds
+
+1. `plan_read` checks the eval and the settings, and calls each metric's
+   `plan_observations` once with the seeds and the number of runs.
+2. `collect_responses` goes through the runs, and in each run through the seeds, in the
+   order the eval gives them.
+3. Before each seed it asks `should_stop`. Once the answer is true, no further call is
+   made. Every seed not yet sent, in this run and in later runs, is read as `NotSent`.
+4. Otherwise `call_with_time_out` runs the system on a daemon thread and waits up to
+   the time-out. It gives back `Returned`, `Raised` or `TimedOut`. A call that passed
+   its time-out is left to run on, and its late answer is discarded.
+5. `seed_status` gives the seed its status for this run: Not started for `NotSent`,
+   Completed for `Returned` when the eval's `process_completed` says so, and Started,
+   not completed otherwise. `read_responses` turns the call's result into one response
+   per name. For `Returned` it calls each reader, whatever the value returned, and a
+   reader's `NotHere` becomes Skipped for a Completed seed and Not reached otherwise. For the other results nothing can
+   be read, and every response of the call gets the same state: Not reached for
+   `NotSent`, Errored for `Raised` and Not returned for `TimedOut`.
+6. A response is given its state on its own. No response's state depends on another
+   response's state.
+7. When any response of the call is a failure, the read has not stopped and retries are
+   left, the call is sent again from step 4. The last attempt's responses are kept.
+8. After the last seed of the last run, `assemble_observations` builds each metric's
+   observations, and `report_metric` reports each metric.
+
+## The example
+
+`number_pipeline` takes a seed whose payload holds a tuple of whole numbers and an
+expected total. It has two steps. The first picks the even numbers. The second adds them
+up. It returns one object that holds what happened at each step.
+
+| The seed's numbers | Even numbers | Total |
+|---|---|---|
+| They hold at least one even number | The even numbers | Their sum |
+| They hold no even number | An empty list | Not in the object. The system adds nothing up when there is nothing to add. The object says the process completed |
+| They hold a negative number | An error, reported in the object | Not in the object. The object says the process did not complete |
+
+The eval names two responses, `even_numbers` and `total`. In both of those cases
+the reader of `total` reports only that it is not here. The harness makes it Skipped in
+the first case, where the seed completed, and Not reached in the second. The eval has six seeds, one with no even number and one with a negative
+number, and two runs.
+
+| Metric | Planned observations | Number | Floor | Bar |
+|---|---|---|---|---|
+| Totals that match | One per seed per run, gathering both responses | The share of Complete observations whose total equals the expected total. An observation whose total was Skipped matches when no total was expected | 0.8 | At or above 0.9, on the number, with at least 5 Complete observations |
+| Seeds with the same total in every run | One per seed, gathering both responses in both runs | The share of Complete observations whose total is the same in both runs | 0.5 | None |
+
+The seed with a negative number gives Degraded observations, and the seed with no even
+number gives Complete ones.
+
+## Rules
+
+Each rule is checked by one or more tests. The tests use small systems written inside
+the test, and no test uses the network, a key or a clock that waits longer than a
+fraction of a second.
+
+The plan
+
+1. `plan_read` raises `EvalDefinitionError`, before any call to the system, when any of
+   these does not hold: the runs are 1 or more; there is at least one seed, and no two
+   seeds share an id; there is at least one response, and no two share a name; the
+   time-out is above 0, and the retries are 0 or more; no two metrics share a name, and
+   each floor is from 0 to 1; each metric plans at least one observation, and no two of
+   its observations share an id; each observation gathers at least one address, and
+   every address names a run, a seed and a response of the eval.
+2. A metric's planned observations are the same whatever the system returns.
+   `plan_observations` is called once, and is given only the seeds and the number of
+   runs.
+
+Responses
+
+3. After a read there is exactly one response for every run, seed and response name,
+   and one seed status for every run and seed.
+4. A reader that reports `Here` gives Succeeded, with the value, and so for an empty
+   list. `WrongShape` gives Malformed, `ReportedError` gives Errored, `LeftOutByTheSystem`
+   gives Skipped and `DidNotComeBack` gives Not returned. `NotHere` gives Skipped when
+   the seed completed, and Not reached when it did not.
+5. A response's state is the one its own reader's report gives, whatever the other
+   responses of the call are. A seed is Not started when it was never sent, Completed
+   when its call returned and `process_completed` is true of what it returned, and
+   Started, not completed otherwise: when `process_completed` is false, or the call
+   raised or passed its time-out.
+6. A call that raises gives Errored to every response of the call. That includes a
+   time-out error the system raises itself.
+7. A call that is still running when its time-out passes gives Not returned to every
+   response of the call, with the kind `time-out`. The call's late answer changes
+   nothing.
+8. A call that returns gives its readers what it returned, whatever that is, an empty
+   value included.
+9. `should_stop` is asked before each seed. Once it is true, the system is not called
+   again, and every response of every seed not yet sent is Not reached.
+10. A seed that was sent before the stop keeps the states its call gave.
+11. A call with any failed response is sent again, at most `retries` times, and not
+    after the first attempt with no failure. The responses kept are those of the last
+    attempt, so a response that Succeeded on an earlier attempt can end as a failure.
+    A call with no failed response is never sent again, and no call is sent
+    again once `should_stop` is true.
+12. A kind given by a reader stays on the response.
+
+Observations
+
+13. `observation_state` gives Complete when every state is Succeeded or Skipped, and so
+    for every state Skipped. It gives Degraded when at least one state is present and
+    at least one is a failure. It gives Absent when none is present and at least one is
+    Not returned or Not reached. One test checks every combination of states up to
+    three responses, and that the order of the states does not change the result.
+14. A Degraded observation's `failure_states` are the failure states among its
+    responses. They are empty for Complete and Absent.
+15. Assembly returns observations that hold the same responses `collect_responses`
+    produced, unchanged.
+
+Outcomes
+
+16. Completeness is the Complete observations divided by the planned observations. The
+    observations of seeds never sent are in the planned ones.
+17. The outcome is Ineligible when completeness is below the floor, and not when it
+    equals the floor. It is also Ineligible when no observation is Complete, whatever
+    the floor, a floor of 0 included.
+18. With a bar, completeness at or above the floor and at least one Complete
+    observation, the outcome is Not qualified
+    when any criterion is not met by the Complete observations.
+19. Otherwise the outcome is Evaluable. A metric with no bar is never Not qualified.
+20. `calculate` and every criterion are given only Complete observations. `calculate`
+    is not called unless the outcome is Evaluable, and no criterion is called when the
+    outcome is Ineligible.
+
+The report
+
+21. `number` is set exactly when the outcome is Evaluable.
+22. `against_target` is set exactly when the outcome is Evaluable and the metric has a
+    bar. It is the bar's `words_when_met` when the compared value stands to the target
+    as the direction says, and `words_when_not_met` otherwise. Both directions are
+    tested with the compared value equal to the target, which meets the bar.
+23. A bar that compares the lower bound, with a calculation that returns no lower
+    bound, ends the read with an error.
+24. `degraded` and `absent` hold the count, and the count divided by the planned
+    observations. The Complete, Degraded and Absent counts add up to `planned_count`.
+    `complete_with_none_succeeded_count` is the number of Complete observations in
+    which no response Succeeded.
+25. `response_failures` counts, for each of the four failure states, the distinct
+    responses the metric's planned observations gather. A response gathered by two
+    observations is counted once. `response_failure_kinds` counts the same responses by
+    state and kind, for those that have a kind.
+
+The whole
+
+26. An error raised by a reader, `process_completed`, `plan_observations`, `calculate` or a criterion is not
+    caught. The read ends with it.
+27. No module of `eval_harness` imports `example`, and `pyproject.toml` lists no
+    package needed at run time.
+28. The example read runs with no network and no key, and gives the outcomes, the
+    numbers and the counts written in its test.
+29. `seed_status_counts` holds, over all runs, the number of seeds in each of the three
+    statuses, and the three add up to the seeds times the runs.
