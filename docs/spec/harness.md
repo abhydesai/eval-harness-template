@@ -61,8 +61,8 @@ class ResponseAddress:
 class Response:
     address: ResponseAddress
     state: ResponseState
-    value: object = None      # set only when Succeeded
-    kind: str | None = None   # a finer kind under the state
+    value: object = None  # set only when Succeeded
+    kind: str | None = None  # a finer kind under the state
 
 
 class SeedStatus(Enum):
@@ -75,7 +75,7 @@ class Observation:
     id: str
     state: ObservationState
     responses: Mapping[ResponseAddress, Response]
-    failure_states: frozenset[ResponseState]   # not empty only when Degraded
+    failure_states: frozenset[ResponseState]  # not empty only when Degraded
 ```
 
 ## What an eval's author supplies
@@ -90,25 +90,31 @@ class Seed:
 class Here:
     value: object
 
+
 class WrongShape:
     kind: str | None = None
+
 
 class ReportedError:
     kind: str | None = None
 
-class LeftOutByTheSystem:    # the system chose not to run the step
+
+class LeftOutByTheSystem:  # the system chose not to run the step
     pass
 
-class DidNotComeBack:    # it was started, and what came back shows that
+
+class DidNotComeBack:  # it was started, and what came back shows that
     kind: str | None = None
 
-class NotHere:    # the harness decides from the seed's two events
+
+class NotHere:  # the harness decides from the seed's two events
     pass
+
 
 Finding = (
     Here | WrongShape | ReportedError | LeftOutByTheSystem | DidNotComeBack | NotHere
 )
-Reader = Callable[[object], Finding]   # it is given what the call returned
+Reader = Callable[[object], Finding]  # it is given what the call returned
 
 
 class ResponseSpec:
@@ -120,6 +126,7 @@ class PlannedObservation:
     id: str
     gathers: frozenset[ResponseAddress]
 
+
 PlanObservations = Callable[[Sequence[Seed], int], Sequence[PlannedObservation]]
 
 
@@ -127,12 +134,13 @@ class Estimate:
     number: float
     lower_bound: float | None = None
 
-Calculate = Callable[[Sequence[Observation]], Estimate]   # Complete observations only
+
+Calculate = Callable[[Sequence[Observation]], Estimate]  # Complete observations only
 
 
 class Criterion:
     description: str
-    is_met: Callable[[Sequence[Observation]], bool]   # Complete observations only
+    is_met: Callable[[Sequence[Observation]], bool]  # Complete observations only
 
 
 class Compared(Enum):
@@ -158,11 +166,11 @@ class Metric:
     name: str
     plan_observations: PlanObservations
     calculate: Calculate
-    completeness_floor: float   # from 0.0 to 1.0
+    completeness_floor: float  # from 0.0 to 1.0
     bar: Bar | None = None
 
 
-ProcessCompleted = Callable[[object], bool]   # it is given what the call returned
+ProcessCompleted = Callable[[object], bool]  # it is given what the call returned
 
 
 class Eval:
@@ -181,7 +189,9 @@ data and returns data, and the harness decides the rest.
 Two helpers for authors are built:
 
 ```python
-def one_observation_per_seed_per_run(response_names: Sequence[str]) -> PlanObservations: ...
+def one_observation_per_seed_per_run(
+    response_names: Sequence[str],
+) -> PlanObservations: ...
 def at_least_complete_observations(count: int) -> Criterion: ...
 ```
 
@@ -212,10 +222,12 @@ changes.
 ```python
 class EvalDefinitionError(ValueError): ...
 
+
 class ReadPlan:
     evaluation: Eval
     settings: ReadSettings
-    planned_observations: Mapping[str, tuple[PlannedObservation, ...]]   # by metric name
+    planned_observations: Mapping[str, tuple[PlannedObservation, ...]]  # by metric name
+
 
 def plan_read(evaluation: Eval, settings: ReadSettings) -> ReadPlan: ...
 
@@ -224,20 +236,26 @@ def plan_read(evaluation: Eval, settings: ReadSettings) -> ReadPlan: ...
 class Returned:
     value: object
 
+
 class Raised:
     message: str
+
 
 class TimedOut:
     pass
 
+
 class NotSent:
     pass
 
+
 CallResult = Returned | Raised | TimedOut | NotSent
+
 
 def call_with_time_out(
     system: SystemUnderTest, seed: Seed, time_out_seconds: float
 ) -> CallResult: ...
+
 
 def read_responses(
     specs: Sequence[ResponseSpec],
@@ -247,19 +265,27 @@ def read_responses(
     seed_status: SeedStatus,
 ) -> tuple[Response, ...]: ...
 
-def seed_status(call_result: CallResult, process_completed: ProcessCompleted) -> SeedStatus: ...
+
+def seed_status(
+    call_result: CallResult, process_completed: ProcessCompleted
+) -> SeedStatus: ...
+
 
 def never_stop() -> bool: ...
 
+
 class Collected:
     responses: Mapping[ResponseAddress, Response]
-    seed_statuses: Mapping[tuple[int, str], SeedStatus]   # by run and seed id
+    seed_statuses: Mapping[tuple[int, str], SeedStatus]  # by run and seed id
+
 
 def collect_responses(
     plan: ReadPlan, system: SystemUnderTest, should_stop: StopCheck
 ) -> Collected: ...
 
+
 def observation_state(states: Iterable[ResponseState]) -> ObservationState: ...
+
 
 def assemble_observations(
     planned: Sequence[PlannedObservation],
@@ -269,25 +295,29 @@ def assemble_observations(
 
 class CountAndShare:
     count: int
-    share: float   # of the planned observations
+    share: float  # of the planned observations
+
 
 class MetricReport:
     metric_name: str
     outcome: Outcome
-    number: float | None                 # only when Evaluable
-    lower_bound: float | None            # only when Evaluable and the calculation gave one
-    against_target: str | None           # the bar's words; only when Evaluable with a bar
+    number: float | None  # only when Evaluable
+    lower_bound: float | None  # only when Evaluable and the calculation gave one
+    against_target: str | None  # the bar's words; only when Evaluable with a bar
     completeness: float
     completeness_floor: float
     planned_count: int
     complete_count: int
-    complete_with_none_succeeded_count: int   # Complete, and every response Skipped
+    complete_with_none_succeeded_count: int  # Complete, and every response Skipped
     degraded: CountAndShare
     absent: CountAndShare
-    response_failures: Mapping[ResponseState, int]             # the four failure states
+    response_failures: Mapping[ResponseState, int]  # the four failure states
     response_failure_kinds: Mapping[tuple[ResponseState, str], int]
 
-def report_metric(metric: Metric, observations: Sequence[Observation]) -> MetricReport: ...
+
+def report_metric(
+    metric: Metric, observations: Sequence[Observation]
+) -> MetricReport: ...
 
 
 class ReadReport:
@@ -297,12 +327,14 @@ class ReadReport:
     seed_status_counts: Mapping[SeedStatus, int]
     metric_reports: tuple[MetricReport, ...]
 
+
 def run_read(
     evaluation: Eval,
     system: SystemUnderTest,
     settings: ReadSettings,
     should_stop: StopCheck = never_stop,
 ) -> ReadReport: ...
+
 
 def render_read_report(report: ReadReport) -> str: ...
 ```

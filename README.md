@@ -19,9 +19,17 @@ any other program. Nothing in the project belongs to one kind of system or one d
 
 ## Status
 
-Nothing is built yet. `docs/SPEC.md` describes what will be built, and
-`docs/work/build-the-harness.md` holds the build steps. This README gains the commands
-and the setup when they exist.
+The checks and the CI workflow are set up, and no part of the harness is built yet.
+`docs/SPEC.md` describes what will be built, and `docs/work/build-the-harness.md` holds
+the build steps. This README gains the commands that run the example when they exist.
+
+## Change the template
+
+`uv sync` installs the tools, and `uv run lefthook install` sets up the pre-commit
+hook. `npm run check` runs the formatter check, the linter, the type checker, the
+secrets scan and the tests. It needs Node.js and
+[gitleaks](https://github.com/gitleaks/gitleaks) as well as uv. `AGENTS.md` says how to
+work in the repo.
 
 ## How it works
 
@@ -62,5 +70,10 @@ with where each would attach in the
 | `docs/DECISIONS.md` | What was chosen and what was turned down |
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/work/build-the-harness.md` | The build steps |
+| `eval_harness/` | The package, which holds nothing yet |
+| `tests/` | The tests |
+| `package.json`, `pyproject.toml`, `lefthook.yml`, `.gitleaks.toml` | The checks and the pre-commit hook |
+| `.github/workflows/ci.yaml` | The `check` job, which runs `npm run check` on every push |
+| `.claude/settings.json` | The hooks for Claude Code: the checks at the end of a turn, and no edits to `.env` |
 | `CHANGELOG.md` | What changed in each version |
 | `LICENSE` | The MIT license |

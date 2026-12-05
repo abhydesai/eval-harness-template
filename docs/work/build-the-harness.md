@@ -1,6 +1,6 @@
 # Build the harness
 
-Status: planned
+Status: in progress
 
 ## What and why
 
@@ -65,4 +65,6 @@ Stage 5
 The documents are written, with the architecture diagram, and nothing is built. The
 findings of the consistency panel and the spec's design choices are settled, and are in
 `docs/DECISIONS.md`. Abhy confirmed `docs/SPEC.md` and `docs/TECH_STACK.md` on Dec 5
-2026, as `docs/agents/START.md` asks before the checks are set up. Start at step 1.
+2026, as `docs/agents/START.md` asks before the checks are set up. Step 1 is written on the
+branch `set-up-checks-and-ci` and `npm run check` passes there. It is not committed,
+and the `check` job has not run on GitHub.
