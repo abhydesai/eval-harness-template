@@ -25,13 +25,32 @@ NOT_REACHED = ResponseState.NOT_REACHED
 SETTINGS = ReadSettings(time_out_seconds=5.0, retries=0)
 TASKS = load_agent_tasks()
 
-# The one recorded answer that is wrong: 440 dollars where the task expects 44.
-WRONG_ANSWER = "The train from Lisbon to Porto costs 440 dollars."
+# The one task whose recorded answer is wrong: 440 dollars where it expects 44.
+TASK_WITH_A_WRONG_ANSWER = "train-fare-in-dollars"
+
+
+def pairs_a_person_judges_right() -> set[tuple[str, str]]:
+    """Each task's expected answer with its own recorded answer, where that is right."""
+    pairs = set()
+    for task in TASKS:
+        output = task.recorded_output
+        answer = output.get("final_answer") if isinstance(output, dict) else None
+        right = task.id != TASK_WITH_A_WRONG_ANSWER
+        if right and task.expected_answer is not None and isinstance(answer, str):
+            pairs.add((task.expected_answer, answer))
+    return pairs
+
+
+RIGHT_PAIRS = pairs_a_person_judges_right()
 
 
 def judged_by_hand(expected_answer: str, given_answer: str) -> bool:
-    """Stands in for the entailment model, which the tests do not load."""
-    return given_answer != WRONG_ANSWER
+    """Stands in for the entailment model, which the tests do not load.
+
+    It knows each pair, so an answer set against another task's expected answer is
+    judged wrong, and the read's number changes.
+    """
+    return (expected_answer, given_answer) in RIGHT_PAIRS
 
 
 def test_no_module_of_the_harness_imports_the_example() -> None:
@@ -79,7 +98,9 @@ def test_the_tool_call_read_gives_the_counts_worked_out_by_hand() -> None:
         NOT_RETURNED: 0,
         NOT_REACHED: 0,
     }
-    assert set(metric.response_failure_kinds.values()) == {1}
+    kinds = metric.response_failure_kinds
+    assert {state for state, _kind in kinds} == {ERRORED, MALFORMED}
+    assert list(kinds.values()) == [1, 1]
     assert_seven_seeds_completed(report)
 
 
