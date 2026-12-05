@@ -1,6 +1,6 @@
 # Build the harness
 
-Status: planned
+Status: in progress
 
 ## What and why
 
@@ -19,7 +19,7 @@ review before its merge.
 
 Stage 1
 
-- [ ] 1. Checks, hooks and CI as `docs/agents/CHECKS.md` describes, for the Python half
+- [x] 1. Checks, hooks and CI as `docs/agents/CHECKS.md` describes, for the Python half
       only, with the agent hooks for Claude Code. Proof: `npm run check` passes on a
       placeholder module and test, and the `check` job passes on GitHub. Then delete
       `docs/agents/START.md` and "Starting a new project" from `AGENTS.md`.
@@ -54,15 +54,19 @@ Stage 5
 - [ ] 10. The README: how to run the example, how to write an eval, the swap points and
       the files. The architecture diagram is checked against the code. Proof: on a
       fresh clone, the README's steps alone add a third metric to the example eval.
+      Also `docs/agents/START.md`, written for someone who starts a project from this
+      template, with a "Starting a new project" section in `AGENTS.md` that points to
+      it.
 
 ## Open questions
 
-- Whether this template gets its own `docs/agents/START.md` for someone who starts from
-  it.
+None.
 
 ## Notes for the next session
 
 The documents are written, with the architecture diagram, and nothing is built. The
 findings of the consistency panel and the spec's design choices are settled, and are in
 `docs/DECISIONS.md`. Abhy confirmed `docs/SPEC.md` and `docs/TECH_STACK.md` on Dec 5
-2026, as `docs/agents/START.md` asks before the checks are set up. Start at step 1.
+2026, as `docs/agents/START.md` asks before the checks are set up. Step 1 is done on the
+branch `set-up-checks-and-ci`: `npm run check` passes and the `check` job passed on
+GitHub. Next is the pull request for stage 1, then step 2.

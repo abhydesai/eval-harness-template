@@ -4,3 +4,18 @@ briefs/
 # The findings file of ai-code-review, and the reviewers' answers it saves beside it.
 ai-code-review-findings.json
 ai-code-review-findings.answers/
+
+# Only the shared settings file under .claude/ is tracked.
+.claude/*
+!.claude/settings.json
+
+# This project reads no keys. A local `.env` is still kept out of the repo.
+.env
+
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/

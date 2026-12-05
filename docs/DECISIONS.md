@@ -211,3 +211,12 @@ built.
 
 - Why: it is a template for anyone to start from, as the other templates are.
 - Rejected or not built: a private repo.
+
+### 2026-12-05: the template gets its own start instructions, written with the final documentation
+
+- Why: someone who starts a project from this harness needs the steps for it. The
+  `docs/agents/START.md` that came from `agent-repo-template` was for starting this
+  repo and is deleted. Its replacement is written in the last build step, when the
+  harness it describes exists.
+- Rejected or not built: no start instructions; writing them before the harness is
+  built.

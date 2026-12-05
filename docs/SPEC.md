@@ -40,7 +40,8 @@ built implementation that someone starting from the template is likely to replac
 
 ## What is built
 
-Nothing is built yet. Update this section in the change that builds a part.
+The checks and the CI workflow are set up. No part of the harness is built yet. Update
+this section in the change that builds a part.
 
 ## How it works
 
