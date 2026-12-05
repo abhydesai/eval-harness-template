@@ -19,9 +19,9 @@ any other program. Nothing in the project belongs to one kind of system or one d
 
 ## Status
 
-The states, assembly, an eval's definition, the plan of a read and the calls to the
-system are built. The report, the one entry point `run_read` and the example are not
-yet.
+The harness is built up to its one entry point: `run_read` takes an eval, a system
+and the read's settings, and returns a report for each metric. The report as text and
+the example are not built yet.
 `docs/SPEC.md` describes what will be built, and `docs/work/build-the-harness.md` holds
 the build steps. This README gains the commands that run the example when they exist.
 

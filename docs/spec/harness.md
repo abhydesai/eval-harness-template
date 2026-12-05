@@ -210,7 +210,7 @@ class ReadSettings:
 | Swap point | What is built | What a replacement must hold |
 |---|---|---|
 | `SystemUnderTest` | `number_pipeline`, in the example | It takes one seed and returns whatever the eval's readers can read. It may raise, and it may take longer than the time-out |
-| `StopCheck` | `never_stop` | It returns true once the read is to stop, and true on every call after that |
+| `StopCheck` | `never_stop` | It returns true once the read is to stop. The harness does not ask it again after that |
 | The output | `render_read_report` | It takes a `ReadReport` and changes nothing in it |
 | The seeds | A tuple written in the example eval | Each seed has an id that no other seed has |
 

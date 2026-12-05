@@ -52,9 +52,12 @@ Built so far, with the checks and the CI workflow:
   `read_responses.py`.
 - The loop over runs and seeds, with the retries and the stop, in
   `collect_responses.py`.
+- One metric's report, in `report_metric.py`: completeness, the outcome, the number,
+  the comparison with the target and the counts.
+- The one entry point, in `run_read.py`, which returns a read's report.
 
-Not built yet: the outcomes, the report, `run_read` and the example. Update this
-section in the change that builds a part.
+Not built yet: the report as text and the example. Update this section in the change
+that builds a part.
 
 ## How it works
 

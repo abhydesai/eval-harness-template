@@ -9,7 +9,7 @@ from eval_harness.eval_definition import Seed
 # it may take longer than the time-out.
 SystemUnderTest = Callable[[Seed], object]
 
-# It returns true once the read is to stop, and true on every call after that.
+# It returns true once the read is to stop. The harness does not ask it again after that.
 StopCheck = Callable[[], bool]
 
 
