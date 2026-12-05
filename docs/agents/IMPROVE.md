@@ -23,3 +23,7 @@ Add one line per mistake at the end: the date and what went wrong.
   review blocks every added suppression, so write the test within the types.
 - 2026-12-05: the work file said the example would be replaced, with no entry in
   `docs/DECISIONS.md` for the decision it reversed.
+- 2026-12-05: stage 5 went up as one pull request of over 2,000 changed lines, more
+  than half of them in `uv.lock`, and its review reached the spending cap without
+  completing. Keep a pull request to about 700 changed lines, and split a larger stage
+  before the push.

@@ -383,7 +383,7 @@ takes a seed and returns the output recorded for that task. A live agent takes i
 place as a function that returns its output in the same shape.
 
 There are two evals on the same tasks, each with one response, one metric and one run.
-`python -m example` runs one read of each.
+`uv run --group entailment python -m example` runs one read of each.
 
 | | Tool call accuracy | End result correctness |
 |---|---|---|
