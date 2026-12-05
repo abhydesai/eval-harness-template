@@ -40,7 +40,7 @@ built implementation that someone starting from the template is likely to replac
 
 ## What is built
 
-Built so far, with the checks and the CI workflow:
+Built, with the checks and the CI workflow:
 
 - The states, a response and an observation, in `measurement_states.py`.
 - Assembly, in `assemble_observations.py`.
