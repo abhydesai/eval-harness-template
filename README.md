@@ -81,6 +81,7 @@ with where each would attach in the
 | `package.json`, `pyproject.toml`, `lefthook.yml`, `.gitleaks.toml` | The checks and the pre-commit hook |
 | `.github/workflows/ci.yaml` | The `check` job, which runs `npm run check` on every push |
 | `.github/workflows/review-pull-requests.yaml` | The review of each pull request by `ai-code-review`, which is paid |
+| `.ai-code-review.toml` | The settings of that review: the lock file is left out of what it reads |
 | `.claude/settings.json` | The hooks for Claude Code: the checks at the end of a turn, and no edits to `.env` |
 | `CHANGELOG.md` | What changed in each version |
 | `LICENSE` | The MIT license |
