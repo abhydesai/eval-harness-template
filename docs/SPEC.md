@@ -58,6 +58,7 @@ Built, with the checks and the CI workflow:
 - A read report as text, in `render_read_report.py`.
 - The example, in `example/`: two evals of an agent's recorded outputs, one of its tool
   calls and one of its final answers, with an entailment model that judges the answers.
+  The eval of the tool calls has a metric over all the tasks and one for each tool.
 
 Update this section in the change that builds or removes a part.
 

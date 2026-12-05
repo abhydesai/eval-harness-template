@@ -12,7 +12,7 @@ from eval_harness.run_read import ReadReport, run_read
 from eval_harness.swap_points import ReadSettings
 from example.answer_is_entailed import ENTAILMENT_THRESHOLD, answer_is_entailed
 from example.end_result_correctness_eval import end_result_correctness_eval
-from example.recorded_agent import load_agent_tasks, replay_recorded_outputs
+from example.recorded_agent import AgentTask, load_agent_tasks, replay_recorded_outputs
 from example.tool_call_accuracy_eval import tool_call_accuracy_eval
 
 REPO = Path(__file__).parent.parent
@@ -102,6 +102,69 @@ def test_the_tool_call_read_gives_the_counts_worked_out_by_hand() -> None:
     assert {state for state, _kind in kinds} == {ERRORED, MALFORMED}
     assert list(kinds.values()) == [1, 1]
     assert_seven_seeds_completed(report)
+
+
+def test_the_tool_call_read_gives_each_tool_the_counts_worked_out_by_hand() -> None:
+    report = run_read(
+        tool_call_accuracy_eval(TASKS), replay_recorded_outputs(TASKS), SETTINGS
+    )
+
+    # Each tool's metric plans the tasks that expect the tool. The weather tool loses
+    # the task where it reported an error, and the calendar tool the task whose call
+    # cannot be read. One of the two currency conversions has a wrong parameter.
+    by_tool = {
+        metric.metric_name: (
+            metric.outcome,
+            metric.planned_count,
+            metric.complete_count,
+            metric.number,
+            metric.against_target,
+        )
+        for metric in report.metric_reports[1:]
+    }
+    assert by_tool == {
+        "calls to get_weather that match": (Outcome.EVALUABLE, 3, 2, 1.0, None),
+        "calls to find_calendar_event that match": (Outcome.EVALUABLE, 2, 1, 1.0, None),
+        "calls to find_train_fare that match": (Outcome.EVALUABLE, 1, 1, 1.0, None),
+        "calls to convert_currency that match": (Outcome.EVALUABLE, 2, 2, 0.5, None),
+    }
+
+
+def test_a_tools_metric_reads_only_its_own_calls_in_the_tasks_that_expect_it() -> None:
+    search = {"tool": "search", "parameters": {"query": "trains"}}
+    wrong_search = {"tool": "search", "parameters": {"query": "planes"}}
+    book = {"tool": "book", "parameters": {"seat": 1}}
+    tasks = (
+        made_up_task("both tools", expected=(search, book), made=[wrong_search, book]),
+        made_up_task("search only", expected=(search,), made=[search]),
+        # A call to a tool the task does not expect is outside that tool's metric.
+        made_up_task("no tool", expected=(), made=[book]),
+    )
+
+    report = run_read(
+        tool_call_accuracy_eval(tasks), replay_recorded_outputs(tasks), SETTINGS
+    )
+
+    numbers = {
+        metric.metric_name: (metric.planned_count, metric.number)
+        for metric in report.metric_reports[1:]
+    }
+    assert numbers == {
+        "calls to search that match": (2, 0.5),
+        "calls to book that match": (1, 1.0),
+    }
+
+
+def made_up_task(
+    task_id: str, expected: tuple[object, ...], made: list[object]
+) -> AgentTask:
+    return AgentTask(
+        id=task_id,
+        question="a question",
+        expected_tool_calls=expected,
+        expected_answer=None,
+        recorded_output={"tool_calls": made, "final_answer": None, "finished": True},
+    )
 
 
 def test_the_end_result_read_gives_the_counts_worked_out_by_hand() -> None:

@@ -25,7 +25,7 @@ entailment model, whose packages are in an optional dependency group.
 | `eval_harness/render_read_report.py` | A read report as text |
 | `example/recorded_agent_outputs.json` | Eight made-up tasks for an agent, each with the tool calls and the answer expected of it and the output recorded for it |
 | `example/recorded_agent.py` | The tasks, their seeds, and the system under test, which returns the output recorded for a seed |
-| `example/tool_call_accuracy_eval.py` | The eval of the agent's tool calls |
+| `example/tool_call_accuracy_eval.py` | The eval of the agent's tool calls, with a metric over all the tasks and one for each tool |
 | `example/end_result_correctness_eval.py` | The eval of the agent's final answers |
 | `example/answer_is_entailed.py` | The check of an answer with an entailment model |
 | `example/__main__.py` | `uv run --group entailment python -m example` runs one read of each eval and prints both reports |
@@ -382,8 +382,9 @@ the read shows several states. `replay_recorded_outputs` is the system under tes
 takes a seed and returns the output recorded for that task. A live agent takes its
 place as a function that returns its output in the same shape.
 
-There are two evals on the same tasks, each with one response, one metric and one run.
-`uv run --group entailment python -m example` runs one read of each.
+There are two evals on the same tasks, each with one response and one run.
+`uv run --group entailment python -m example` runs one read of each. The table gives
+the one metric of the second eval, and the metric over all the tasks of the first.
 
 | | Tool call accuracy | End result correctness |
 |---|---|---|
@@ -393,6 +394,22 @@ There are two evals on the same tasks, each with one response, one metric and on
 | Number | The share of Complete observations whose calls are the expected ones: the same tools in the same order with the same parameters | The share of Complete observations whose answer is right. A Skipped answer is right when the task expects no answer |
 | Floor | 0.7 | 0.8 |
 | Bar | At or above 0.8, on the number, with at least 5 Complete observations | At or above 0.8, on the number, with at least 5 Complete observations |
+
+The tool call eval has one more metric for each tool that a task expects, named
+"calls to" the tool "that match". It plans one observation for each task that expects
+the tool, gathering `tool_calls`. Its number is the share of those Complete
+observations in which the agent's calls to the tool are the expected calls to it, in
+the same order with the same parameters. Calls to other tools are left out on both
+sides. A call to the tool in a task that does not expect it is outside the tool's
+metric, and the metric over all the tasks counts it. The floor is 0.5 and there is no
+bar, because one to three tasks expect each tool.
+
+| Tool | Tasks that expect it | Complete | Number |
+|---|---|---|---|
+| `get_weather` | 3 | 2 | 1.000 |
+| `find_calendar_event` | 2 | 1 | 1.000 |
+| `find_train_fare` | 1 | 1 | 1.000 |
+| `convert_currency` | 2 | 2 | 0.500 |
 
 Both evals use the same check that the process completed: the output says the agent
 finished.
