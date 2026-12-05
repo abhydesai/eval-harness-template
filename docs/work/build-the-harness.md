@@ -54,11 +54,13 @@ Stage 5
 - [ ] 10. The README: how to run the example, how to write an eval, the swap points and
       the files. The architecture diagram is checked against the code. Proof: on a
       fresh clone, the README's steps alone add a third metric to the example eval.
+      Also `docs/agents/START.md`, written for someone who starts a project from this
+      template, with a "Starting a new project" section in `AGENTS.md` that points to
+      it.
 
 ## Open questions
 
-- Whether this template gets its own `docs/agents/START.md` for someone who starts from
-  it.
+None.
 
 ## Notes for the next session
 
