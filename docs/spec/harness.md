@@ -15,8 +15,8 @@ package, `example/`, which the harness never imports.
 | `eval_harness/eval_definition.py` | Everything an eval's author supplies: `Seed`, `ResponseSpec`, what a reader reports, `Metric`, `Bar` and `Eval` |
 | `eval_harness/swap_points.py` | The types of the swap points, and `ReadSettings` |
 | `eval_harness/plan_read.py` | The check of an eval, and the planned observations |
-| `eval_harness/call_with_time_out.py` | One call to the system under test, under the time-out |
-| `eval_harness/read_responses.py` | From what one call gave back to the state of every response of that seed and run |
+| `eval_harness/call_with_time_out.py` | One call to the system under test, under the time-out, and the four things a call can give back |
+| `eval_harness/read_responses.py` | From what one call gave back to the seed's status and the state of every response of that seed and run |
 | `eval_harness/collect_responses.py` | The loop over runs and seeds, the retries and the stop |
 | `eval_harness/assemble_observations.py` | Assembly |
 | `eval_harness/report_metric.py` | Completeness, the outcome, the number, the comparison and the counts |
@@ -238,7 +238,7 @@ class Returned:
 
 
 class Raised:
-    message: str
+    message: str  # the error's type and its text
 
 
 class TimedOut:
@@ -346,7 +346,8 @@ def render_read_report(report: ReadReport) -> str: ...
 2. `collect_responses` goes through the runs, and in each run through the seeds, in the
    order the eval gives them.
 3. Before each seed it asks `should_stop`. Once the answer is true, no further call is
-   made. Every seed not yet sent, in this run and in later runs, is read as `NotSent`.
+   made and `should_stop` is not asked again. Every seed not yet sent, in this run and
+   in later runs, is read as `NotSent`.
 4. Otherwise `call_with_time_out` runs the system on a daemon thread and waits up to
    the time-out. It gives back `Returned`, `Raised` or `TimedOut`. A call that passed
    its time-out is left to run on, and its late answer is discarded.
@@ -359,8 +360,9 @@ def render_read_report(report: ReadReport) -> str: ...
    `NotSent`, Errored for `Raised` and Not returned for `TimedOut`.
 6. A response is given its state on its own. No response's state depends on another
    response's state.
-7. When any response of the call is a failure, the read has not stopped and retries are
-   left, the call is sent again from step 4. The last attempt's responses are kept.
+7. When any response of the call is a failure and retries are left, it asks
+   `should_stop` again. If the read has not stopped, the call is sent again from step
+   4. The last attempt's responses and seed status are kept.
 8. After the last seed of the last run, `assemble_observations` builds each metric's
    observations, and `report_metric` reports each metric.
 
@@ -400,7 +402,8 @@ The plan
 1. `plan_read` raises `EvalDefinitionError`, before any call to the system, when any of
    these does not hold: the runs are 1 or more; there is at least one seed, and no two
    seeds share an id; there is at least one response, and no two share a name; the
-   time-out is above 0, and the retries are 0 or more; no two metrics share a name, and
+   time-out is above 0 and no longer than a thread can wait, which rules out
+   infinity, and the retries are 0 or more; no two metrics share a name, and
    each floor is from 0 to 1; each metric plans at least one observation, and no two of
    its observations share an id; each observation gathers at least one address, and
    every address names a run, a seed and a response of the eval.
@@ -429,14 +432,16 @@ Responses
 8. A call that returns gives its readers what it returned, whatever that is, an empty
    value included.
 9. `should_stop` is asked before each seed. Once it is true, the system is not called
-   again, and every response of every seed not yet sent is Not reached.
+   again, and every response of every seed not yet sent is Not reached. A stop check
+   that later returns false does not restart the read.
 10. A seed that was sent before the stop keeps the states its call gave.
 11. A call with any failed response is sent again, at most `retries` times, and not
     after the first attempt with no failure. The responses kept are those of the last
     attempt, so a response that Succeeded on an earlier attempt can end as a failure.
     A call with no failed response is never sent again, and no call is sent
     again once `should_stop` is true.
-12. A kind given by a reader stays on the response.
+12. A kind given by a reader stays on the response. A reader that returns something
+    other than one of the six reports ends the read with an error.
 
 Observations
 

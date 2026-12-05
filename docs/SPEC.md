@@ -47,10 +47,14 @@ Built so far, with the checks and the CI workflow:
 - What an eval's author supplies, in `eval_definition.py`, with the two helpers.
 - The types of the swap points and the read's settings, in `swap_points.py`.
 - The check of an eval and the planned observations, in `plan_read.py`.
+- One call to the system under the time-out, in `call_with_time_out.py`.
+- A seed's status and the state of each response, from what a call gave back, in
+  `read_responses.py`.
+- The loop over runs and seeds, with the retries and the stop, in
+  `collect_responses.py`.
 
-Not built yet: the calls to the system, the readers' reports turned into states, the
-outcomes, the report, `run_read` and the example. Update this section in the change
-that builds a part.
+Not built yet: the outcomes, the report, `run_read` and the example. Update this
+section in the change that builds a part.
 
 ## How it works
 

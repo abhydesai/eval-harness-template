@@ -1,6 +1,7 @@
 """Assembly: gather each planned observation's responses and set its state from theirs."""
 
 from collections.abc import Iterable, Mapping, Sequence
+from types import MappingProxyType
 
 from eval_harness.eval_definition import PlannedObservation
 from eval_harness.measurement_states import (
@@ -47,6 +48,7 @@ def _assemble_one(
     return Observation(
         id=plan.id,
         state=state,
-        responses=gathered,
+        # Read-only, so that the state stays true of the responses it was set from.
+        responses=MappingProxyType(gathered),
         failure_states=frozenset(states & FAILURE_STATES) if degraded else frozenset(),
     )

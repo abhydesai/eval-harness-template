@@ -220,3 +220,12 @@ built.
   harness it describes exists.
 - Rejected or not built: no start instructions; writing them before the harness is
   built.
+
+### 2026-12-05: the example will be a different one, not the pipeline over whole numbers
+
+- Why: Abhy asked for a different example for the eval. Which one is not decided yet,
+  and it is decided before the example is built. This replaces one phrase of the entry
+  "the remaining findings of the consistency panel and the spec's design choices are
+  settled": "the example is over whole numbers". Until then `docs/spec/harness.md`
+  still describes the pipeline over whole numbers.
+- Rejected or not built: the pipeline over whole numbers as the example.

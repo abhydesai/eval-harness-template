@@ -1,7 +1,7 @@
 """Rules 1 and 2: the check of an eval before any call, and the planned observations."""
 
 from collections.abc import Sequence
-from dataclasses import replace
+from dataclasses import astuple, replace
 
 import pytest
 
@@ -11,6 +11,7 @@ from eval_harness.eval_definition import (
     Here,
     Metric,
     PlannedObservation,
+    PlanObservations,
     ResponseSpec,
     Seed,
     at_least_complete_observations,
@@ -49,7 +50,7 @@ def valid_eval(**changes: object) -> Eval:
     return replace(evaluation, **changes)
 
 
-def plans(*observations: PlannedObservation):
+def plans(*observations: PlannedObservation) -> PlanObservations:
     return lambda seeds, runs: list(observations)
 
 
@@ -61,12 +62,12 @@ def test_a_valid_eval_is_planned_with_one_observation_per_seed_per_run() -> None
     plan = plan_read(valid_eval(), SETTINGS)
 
     planned = plan.planned_observations["first"]
-    assert len(planned) == 4
     assert len({observation.id for observation in planned}) == 4
-    assert planned[0].gathers == {
-        ResponseAddress(1, "seed-1", "a"),
-        ResponseAddress(1, "seed-1", "b"),
-    }
+    assert sorted(sorted(astuple(a) for a in o.gathers) for o in planned) == [
+        [(run, seed_id, "a"), (run, seed_id, "b")]
+        for run in (1, 2)
+        for seed_id in ("seed-1", "seed-2")
+    ]
 
 
 @pytest.mark.parametrize(
@@ -126,9 +127,16 @@ def test_planned_observations_that_break_a_rule_are_refused(
     "settings",
     [
         ReadSettings(time_out_seconds=0.0, retries=0),
+        ReadSettings(time_out_seconds=float("nan"), retries=0),
+        ReadSettings(time_out_seconds=float("inf"), retries=0),
         ReadSettings(time_out_seconds=1.0, retries=-1),
     ],
-    ids=["a time-out of 0", "fewer than 0 retries"],
+    ids=[
+        "a time-out of 0",
+        "a time-out that is not a number",
+        "a time-out with no end",
+        "fewer than 0 retries",
+    ],
 )
 def test_settings_that_break_a_rule_are_refused(settings: ReadSettings) -> None:
     with pytest.raises(EvalDefinitionError):

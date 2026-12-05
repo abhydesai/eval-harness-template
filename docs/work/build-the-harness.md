@@ -32,11 +32,11 @@ Stage 2
 
 Stage 3
 
-- [ ] 4. `read_responses.py`, with call results written in the tests. Proof: rules 4 to
+- [x] 4. `read_responses.py`, with call results written in the tests. Proof: rules 4 to
       6, 8 and 12.
-- [ ] 5. `call_with_time_out.py`. Proof: rule 7, with a system in the test that waits
+- [x] 5. `call_with_time_out.py`. Proof: rule 7, with a system in the test that waits
       on an event.
-- [ ] 6. `collect_responses.py`. Proof: rules 3 and 9 to 11.
+- [x] 6. `collect_responses.py`. Proof: rules 3 and 9 to 11.
 
 Stage 4
 
@@ -60,13 +60,13 @@ Stage 5
 
 ## Open questions
 
-None.
+The example in `docs/spec/harness.md`, the pipeline over whole numbers, is to be
+replaced by a different one before step 9, as `docs/DECISIONS.md` records. Which one
+is not decided yet.
 
 ## Notes for the next session
 
-The documents are written, with the architecture diagram, and nothing is built. The
-findings of the consistency panel and the spec's design choices are settled, and are in
-`docs/DECISIONS.md`. Abhy confirmed `docs/SPEC.md` and `docs/TECH_STACK.md` on Dec 5
-2026, as `docs/agents/START.md` asks before the checks are set up. Stage 1 is merged.
-Stage 2, steps 2 and 3, is on the branch `build-states-and-plan`, with the two helpers
-in `eval_definition.py` and `never_stop` in `swap_points.py`. Next is stage 3, step 4.
+The findings of the consistency panel and the spec's design choices are settled, and
+are in `docs/DECISIONS.md`. Stages 1 and 2 are merged. Stage 3 is built on the branch
+`build-the-calls`, with the fixes for the suggestions of stage 2's review, and waits
+for its review and merge. Next is step 7.
