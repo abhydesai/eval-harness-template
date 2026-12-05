@@ -55,9 +55,11 @@ Built so far, with the checks and the CI workflow:
 - One metric's report, in `report_metric.py`: completeness, the outcome, the number,
   the comparison with the target and the counts.
 - The one entry point, in `run_read.py`, which returns a read's report.
+- The example's two evals, in `example/`, of an agent's recorded outputs: one of its
+  tool calls and one of its final answers.
 
-Not built yet: the report as text and the example. Update this section in the change
-that builds a part.
+Not built yet: the report as text, the example's check of an answer and the command
+that runs the example. Update this section in the change that builds a part.
 
 ## How it works
 
@@ -109,7 +111,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | Completeness against each metric's floor, and the three outcomes | Core |
 | A bar: a target, what is compared with it, the direction, the data criteria and its words | Core |
 | A report per metric with every line the measurement rules list | Core |
-| A made-up system under test and an example eval that run with no network and no key | Core |
+| An example with two evals on one set of recorded outputs of an agent, which the tests run with no network and no key | Core |
 | Finer kinds under a response state, counted in the report | Extra |
 | A read report as text | Extra |
 | A criterion for a minimum number of Complete observations | Extra |
@@ -119,20 +121,20 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | Feature | Where it attaches |
 |---|---|
 | A real system under test: an HTTP service, a model API, a subprocess | A new function of the type `SystemUnderTest` |
-| Seeds read from a file or a dataset | Code that builds `Eval.seeds` before `run_read` |
+| Seeds read from a dataset or another file format | Code that builds `Eval.seeds` before `run_read`, as `load_agent_tasks` and `seeds_of` do in the example |
 | More than one kind of call, such as a second call built from a response | `collect_responses`, and a time-out and retries per kind in `ReadSettings` |
 | A spend cap | A new `StopCheck`. The rules do not say how spend is measured |
 | A comparison on the upper bound of an interval | `Estimate` and `Bar`. The rules name only the lower bound |
 | Counting a problem once, at the step where it began | A function that takes a `ReadReport` and a map of the system's own process |
 | A method for the interval, such as resampling | Inside an eval's calculation, which returns the lower bound |
-| A judge, or any scoring that calls another program | Inside an eval's calculation, or a further kind of call |
+| A judge that calls a model API, or any scoring that calls a service | Inside an eval's calculation, or a further kind of call |
 | Calls in parallel | The loop in `collect_responses` |
 | A wait between retries | The retry loop in `collect_responses` |
 | Stopping a call that has passed its time-out | `call_with_time_out`. The built one stops waiting and the call runs on |
 | A saved read, JSON output, and a comparison of two reads | A function that takes a `ReadReport`, beside `render_read_report` |
 | A stored baseline and a check that fails on a regression | The same place, with two `ReadReport` values |
 | Continuing a stopped read | `collect_responses` |
-| Several evals in one command | A loop over `run_read` |
+| One call to the system shared by several evals | The example runs one read per eval, so a live system is called once per seed in each. A function that saves what each call returned, in place of the system |
 | Command-line options and settings files | The example's entry module |
 
 ## Areas
