@@ -18,3 +18,8 @@ Run this after the review fixes and before the merge.
 ## Mistakes seen once
 
 Add one line per mistake at the end: the date and what went wrong.
+
+- 2026-12-05: tests carried `ty: ignore` where they broke the types on purpose. The
+  review blocks every added suppression, so write the test within the types.
+- 2026-12-05: the work file said the example would be replaced, with no entry in
+  `docs/DECISIONS.md` for the decision it reversed.

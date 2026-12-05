@@ -67,6 +67,6 @@ is not decided yet.
 ## Notes for the next session
 
 The findings of the consistency panel and the spec's design choices are settled, and
-are in `docs/DECISIONS.md`. Stages 1 and 2 are merged. Stage 3 is built on the branch
-`build-the-calls`, with the fixes for the suggestions of stage 2's review, and waits
-for its review and merge. Next is step 7.
+are in `docs/DECISIONS.md`. Stages 1 to 3 are merged. Stage 4 is built on the branch
+`build-the-report`, which starts with the one fix kept from stage 3's review and the
+lines it added to `docs/agents/IMPROVE.md`. Next is step 7.
