@@ -400,7 +400,9 @@ The tool call eval has one more metric for each tool that a task expects, named
 the tool, gathering `tool_calls`. Its number is the share of those Complete
 observations in which the agent's calls to the tool are the expected calls to it, in
 the same order with the same parameters. Calls to other tools are left out on both
-sides. A call to the tool in a task that does not expect it is outside the tool's
+sides of that comparison. They still count for the observation's state: the reader
+reads the whole list, so an error from another tool in the same task makes the
+observation Degraded for this tool too. A call to the tool in a task that does not expect it is outside the tool's
 metric, and the metric over all the tasks counts it. The floor is 0.5 and there is no
 bar, because one to three tasks expect each tool.
 
