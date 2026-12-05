@@ -19,7 +19,7 @@ review before its merge.
 
 Stage 1
 
-- [ ] 1. Checks, hooks and CI as `docs/agents/CHECKS.md` describes, for the Python half
+- [x] 1. Checks, hooks and CI as `docs/agents/CHECKS.md` describes, for the Python half
       only, with the agent hooks for Claude Code. Proof: `npm run check` passes on a
       placeholder module and test, and the `check` job passes on GitHub. Then delete
       `docs/agents/START.md` and "Starting a new project" from `AGENTS.md`.
@@ -65,6 +65,6 @@ Stage 5
 The documents are written, with the architecture diagram, and nothing is built. The
 findings of the consistency panel and the spec's design choices are settled, and are in
 `docs/DECISIONS.md`. Abhy confirmed `docs/SPEC.md` and `docs/TECH_STACK.md` on Dec 5
-2026, as `docs/agents/START.md` asks before the checks are set up. Step 1 is written on the
-branch `set-up-checks-and-ci` and `npm run check` passes there. It is not committed,
-and the `check` job has not run on GitHub.
+2026, as `docs/agents/START.md` asks before the checks are set up. Step 1 is done on the
+branch `set-up-checks-and-ci`: `npm run check` passes and the `check` job passed on
+GitHub. Next is the pull request for stage 1, then step 2.
