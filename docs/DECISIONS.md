@@ -44,9 +44,9 @@ built.
 - Why: a system under test already has its own process and runs it itself. The
   evaluation's data comes from what that process emits or returns, so it follows the
   process without the harness knowing it.
-- Rejected or not built: an eval that declares the system's calls and their
-  dependencies, with a harness that runs them one by one. All four specs of the design
-  panel built this, because the brief described the harness as the caller of each step.
+- Rejected or not built: an eval that declares the system's calls and their dependencies,
+  with a harness that runs them one by one. The draft specs built this, because the
+  requirements they were written from described the harness as the caller of each step.
 
 ### 2026-12-05: the harness finds each response by name, through a reader the eval's author writes
 
@@ -96,23 +96,23 @@ built.
 
 ### 2026-12-05: what the measurement rules did not say, as settled for this template
 
-- Why: the design panel found these gaps, and each answer adds the least new behaviour.
-  A call with a failed response is sent again whole, and the last attempt replaces every
-  response of the call. Each attempt gets the full time-out, with no wait between
-  attempts. A response missing from what a call returned is Not returned. The reader
-  decides whether an empty list is valid, and one it rejects is Malformed. A stop is
-  final. A metric's response failures cover the responses that metric gathers, each
+- Why: these gaps were found while the spec was drafted, and each answer adds the least
+  new behaviour. A call with a failed response is sent again whole, and the last attempt
+  replaces every response of the call. Each attempt gets the full time-out, with no wait
+  between attempts. A response missing from what a call returned is Not returned. The
+  reader decides whether an empty list is valid, and one it rejects is Malformed. A stop
+  is final. A metric's response failures cover the responses that metric gathers, each
   counted once. A metric with no planned observations is rejected before the read. A
   calculation that raises ends the read.
 - Rejected or not built: a spend cap, because the rules do not say how spend is
   measured; a comparison on an upper bound, because the rules name only the lower bound.
 
-### 2026-12-05: the spec is written from the design panel's four specs and the decisions above, with no second panel run
+### 2026-12-05: the spec is written from the draft specs and the decisions above, with no second round of drafts
 
-- Why: the part of the four specs that no longer holds, the declared calls, is the part
-  these decisions replace. The states, assembly, the outcomes, the bar and the report
-  are taken from the four specs.
-- Rejected or not built: a second panel run with a corrected brief.
+- Why: the part of the draft specs that no longer holds, the declared calls, is the part
+  these decisions replace. The states, assembly, the outcomes, the bar and the report are
+  taken from the draft specs.
+- Rejected or not built: a second round of drafts from corrected requirements.
 
 ### 2026-12-05: Not reached means the process was stopped before the step, and Not returned means the step was started and did not come back
 
@@ -146,7 +146,7 @@ built.
   Also turned down: a check that an observation gathers the responses before the ones
   it gathers; a Skipped that remembers whether a failure caused it.
 
-### 2026-12-05: the measurement rules were checked for consistency by a model panel
+### 2026-12-05: the measurement rules were checked for consistency by four models
 
 - Why: the rules are meant to hold for every evaluation, so they were given to four
   models to find contradictions, ambiguities and gaps. The wording fixes they found are
@@ -190,19 +190,18 @@ built.
   stands.
 - Rejected or not built: Not returned for a response with no sign that it started.
 
-### 2026-12-05: the remaining findings of the consistency panel and the spec's design choices are settled
+### 2026-12-05: the remaining findings of the consistency check and the spec's design choices are settled
 
-- Why: Abhy left these to the agent ("you can make the calls"). A reader reports
-  "started and did not come back" only when what came back shows the response started,
-  and "not here" otherwise. The report gives the number of Complete observations in
-  which no response Succeeded. The retries rule says that a response that Succeeded on
-  one attempt can end as a failure. The design choices stand as the spec has them: one
-  time-out and one number of retries per read; a daemon thread for the time-out; a call
-  that is running when the read stops is left to finish; the calculation returns the
-  number and an optional lower bound; the harness compares the number with the target,
-  in one of two directions; a finer kind is a string on the response, counted in the
-  report; the report is text; the example is over whole numbers; a seed's started event
-  is recorded when the harness sends the seed.
+- Why: The owner left these to the agent. A reader reports "started and did not come back"
+  only when what came back shows the response started, and "not here" otherwise. The
+  report gives the number of Complete observations in which no response Succeeded. The
+  retries rule says that a response that Succeeded on one attempt can end as a failure.
+  The design choices stand as the spec has them: one time-out and one number of retries
+  per read; a daemon thread for the time-out; a call that is running when the read stops
+  is left to finish; the calculation returns the number and an optional lower bound; the
+  harness compares the number with the target, in one of two directions; a finer kind is a
+  string on the response, counted in the report; the report is text; the example is over
+  whole numbers; a seed's started event is recorded when the harness sends the seed.
 - Rejected or not built: a time-out and retries per kind of call, as the framework has
   them, which `docs/SPEC.md` lists under what is not built; a retry that counts a call
   as failed only for the responses some observation gathers.
@@ -223,52 +222,51 @@ built.
 
 ### 2026-12-05: the example will be a different one, not the pipeline over whole numbers
 
-- Why: Abhy asked for a different example for the eval. Which one is not decided yet,
+- Why: The owner asked for a different example for the eval. Which one is not decided yet,
   and it is decided before the example is built. This replaces one phrase of the entry
-  "the remaining findings of the consistency panel and the spec's design choices are
-  settled": "the example is over whole numbers". Until then `docs/spec/harness.md`
-  still describes the pipeline over whole numbers.
+  "the remaining findings of the consistency check and the spec's design choices are
+  settled": "the example is over whole numbers". Until then `docs/spec/harness.md` still
+  describes the pipeline over whole numbers.
 - Rejected or not built: the pipeline over whole numbers as the example.
 
 ### 2026-12-05: the example is two evals of an agent's recorded outputs, tool call accuracy and end result correctness
 
-- Why: Abhy chose it. The example takes a file of outputs an agent returned for a set
+- Why: The owner chose it. The example takes a file of outputs an agent returned for a set
   of tasks and does not run an agent, so it needs no key. The system under test is a
   function that returns the output recorded for a seed. The eval-specific logic stays
-  real: the readers, the check that the agent finished and the calculations. There are
-  two separate evals on the same tasks, to show that the harness is general and only
-  what is particular to an eval differs. The tasks and the outputs are made up and
-  written by hand, from a table of cases, so that the reads show several states and
-  the counts can be worked out by hand. This settles the entry "the example will be a
-  different one, not the pipeline over whole numbers".
+  real: the readers, the check that the agent finished and the calculations. There are two
+  separate evals on the same tasks, to show that the harness is general and only what is
+  particular to an eval differs. The tasks and the outputs are made up and written by
+  hand, from a table of cases, so that the reads show several states and the counts can be
+  worked out by hand. This settles the entry "the example will be a different one, not the
+  pipeline over whole numbers".
 - Rejected or not built: a real agent with model calls, which needs a key and gives
   numbers that vary between runs; tasks copied from the public ToolTalk dataset, whose
   final answers are free text with no expected answer to compare; one eval with two
-  metrics; a model panel on the dataset.
+  metrics; a review of the dataset by several models.
 
 ### 2026-12-05: the example judges a final answer with a public entailment model, and rules 27 and 28 are reworded for it
 
-- Why: Abhy asked for an entailment model for the correctness of a free-text answer,
+- Why: The owner asked for an entailment model for the correctness of a free-text answer,
   and chose the model: `MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli`, which is public
-  under the MIT license. An answer is right when it entails the expected answer, in
-  that one direction, so that an answer which says more is still right. On the
-  example's six scored answers the model agreed with a person's judgement. Its
-  packages are in an optional dependency group, so rule 27 now speaks of the packages
-  the harness needs, and rule 28 of the example's reads with a stand-in for the model.
-  The check sits behind a function of the example, `AnswerMatches`, and is one of its
-  swap points.
+  under the MIT license. An answer is right when it entails the expected answer, in that
+  one direction, so that an answer which says more is still right. On the example's six
+  scored answers the model agreed with a person's judgement. Its packages are in an
+  optional dependency group, so rule 27 now speaks of the packages the harness needs, and
+  rule 28 of the example's reads with a stand-in for the model. The check sits behind a
+  function of the example, `AnswerMatches`, and is one of its swap points.
 - Rejected or not built: an exact match after normalising the text; entailment in both
   directions, which would refuse a right answer that says more than the expected one;
   loading the model in the tests, which would need its packages and weights in CI.
 
 ### 2026-12-05: the example's tool call eval has one metric per tool
 
-- Why: Abhy asked whether the read gives a result by tool, and chose one metric per
+- Why: The owner asked whether the read gives a result by tool, and chose one metric per
   tool, beside the metric over all the tasks. Each tool then has its own number,
-  completeness and outcome in the report, and the harness needs no change. A tool's
-  metric plans only the tasks that expect the tool, so its planned observations are
-  fixed before the read. Left to the agent: the floor of 0.5 and no bar, because one
-  to three of the eight tasks expect each tool.
+  completeness and outcome in the report, and the harness needs no change. A tool's metric
+  plans only the tasks that expect the tool, so its planned observations are fixed before
+  the read. Left to the agent: the floor of 0.5 and no bar, because one to three of the
+  eight tasks expect each tool.
 - Rejected or not built: one metric whose unit is a call and not a task, which gives
   accuracy over calls and still one number; counting a call to a tool in a task that
   does not expect it in that tool's metric, which the planned observations cannot hold
