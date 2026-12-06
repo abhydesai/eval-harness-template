@@ -17,6 +17,27 @@ out and where each would attach.
 The system under test can be a model, a retrieval step, a pipeline of several steps or
 any other program. Nothing in the project belongs to one kind of system or one domain.
 
+## What it does
+
+- **Evaluations as Python data.** An evaluation names its inputs, the number of runs, the
+  responses to read from each call and the metrics.
+- **A check before any call.** The evaluation is checked, and the observations each
+  metric needs are fixed, before the system under test is called.
+- **Calls with a time-out and retries.** One call per input per run, and a read can be
+  stopped early.
+- **A state for every response.** Each response the evaluation names ends in one of six
+  states, so a response that failed or was never reached is counted, not left out.
+- **A number only when the data allows it.** Each metric has a completeness floor. The
+  report says whether the metric gets a number and how the number stands against its
+  target.
+- **An example**: two evaluations of an agent's recorded outputs, one of its tool calls
+  and one of its answers, which run with no network and no key.
+
+The system under test is a function the evaluation's author writes; no real system is
+called. It does not run calls in parallel or compare a read with a stored baseline. The
+full list of what is left out is in the
+["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
+
 ## How it works
 
 The system under test runs its own process. The harness sends each input in, looks for
