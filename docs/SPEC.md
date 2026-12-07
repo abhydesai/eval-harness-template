@@ -139,6 +139,37 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | One call to the system shared by several evals | The example runs one read per eval, so a live system is called once per seed in each. A function that saves what each call returned, in place of the system |
 | Command-line options and settings files | The example's entry module |
 
+## At scale: what breaks first, and where the fix attaches
+
+A read is one execution of an eval. In each run, one pass over the seeds, it sends each
+seed, one input, to the system under test. The calls go one after another, and each waits
+up to the read's time-out, `ReadSettings.time_out_seconds`. A call with a failed response
+is sent again at once, up to `ReadSettings.retries` times. Every response is held in
+memory until `run_read` returns the read's report. The example runs one read per eval,
+and its system under test, `replay_recorded_outputs`, returns recorded outputs at once.
+The rows assume a live system in its place, except where a row says otherwise. Each row
+below is a break that comes with growth, in the order it comes, and the fix in this
+design.
+
+| What breaks | What grows | The sign | The fix | Where it attaches |
+|---|---|---|---|---|
+| A read takes as long as all its calls added together | Seeds, runs, and the time of each call | `run_read` returns later with each seed added, with no failure in the report. At worst a read takes seeds × runs × (1 + `retries`) × the time-out | Calls in parallel, as many as the system under test accepts, each response kept at its run and seed, and no call sent after a stop | The loop over runs and seeds in `collect_responses`, a change to the code |
+| Each eval calls the system again for the same seeds | Evals on the same seeds. The example runs one read per eval | The calls to the system, and their cost, rise with each eval added, though the evals read the same outputs | A function that saves what each call returned and gives it back to the other evals, in place of the system | A new implementation of `SystemUnderTest`. It is given the seed and not the run, so with more than one run it cannot tell which run's output a call is for. Passing the run changes the type and `collect_responses` |
+| A call that passes its time-out keeps running | Slow calls, and calls that hang | More responses are Not returned with the kind `time-out` in the report, while the system is still working on calls the harness has stopped waiting for and the next seed or a retry starts beside them | Stopping a call that has passed its time-out. A longer time-out lets slow calls return, and makes the first row's worst case longer | `call_with_time_out`, a change to the code: the built one runs the call on a daemon thread and stops waiting. `SystemUnderTest` gives no way to stop a call, so the system's function needs one too. The time-out is a setting, `ReadSettings.time_out_seconds` |
+| Retries multiply the calls to a failing system | The share of calls that fail, and the time and cost of each call. A failed call is sent again whole, at once, with the full time-out | The system's own logs show up to 1 + `retries` calls for one seed in one run. The report keeps only the last attempt, so its failure counts do not show the calls made | A wait between retries, and `retries` set to what the failures allow | The retry loop in `collect_responses`, a change to the code. `ReadSettings.retries` is a setting |
+| Nothing ends a read before its last seed | Calls, and the time and cost of each | The read runs on until its last seed, and nothing is reported until then | A stop check that says stop at a deadline or on an operator's signal. Seeds not sent are Not reached and count against completeness, the share of planned observations that are Complete, so a stopped read can leave a metric with no number (Ineligible) | A new implementation of `StopCheck`, in place of `never_stop`. It takes no arguments, so it holds its own clock or signal. It is asked before each seed and each retry, so a call already sent runs to its end or its time-out |
+| A long read is lost whole | The time and cost of a read. An error in the eval's own code, such as a reader or a calculation, ends the read, and a calculation runs after every call is made | A traceback and no report. A stopped read cannot be continued, and a new read sends every seed again | Saving each call's responses as they come, and a read that continues a stopped one from them. The saving function of the second row lets a new read skip the calls it has saved | `collect_responses`, a change to the code |
+| The example's check of answers holds up the report | Answers to judge in the correctness eval, which grow with seeds and runs. With the replay as built, whose calls return at once, this is the first break | After the calls are done, the second report waits while the entailment model judges each answer on the CPU, one model pass per answer | A faster check of an answer, such as the model on a GPU, or a judge that calls a service | A new implementation of `AnswerMatches`, the example's swap point. It takes one pair of answers, so judging answers in batches is a change to the eval's calculation, `share_that_are_right` |
+| Reports are compared by reading them | Evals, metrics per eval, and reads over time. The example's tool call eval has one metric per tool | One text report per eval. A change since the last read is found by reading both | A saved read as JSON, a comparison of two reads, and a stored baseline with a check that fails on a regression | A function that takes a `ReadReport`, beside `render_read_report`, the output swap point |
+| A read's responses outgrow memory | Seeds, runs, responses per call, and the size of each response's value. `Collected` and `ReadReport` hold every response with its value | The process's memory grows through the read, and can run out before any report | Readers keep in `Here`, what a reader reports for a response that is there, only what the calculation needs, and seeds hold references in place of large inputs. Past that, responses kept outside memory | The eval's readers and the code that builds `Eval.seeds`, with no change to the harness. Keeping responses outside memory changes `collect_responses`, `assemble_observations` and `ReadReport` |
+
+The first break comes as soon as a live system takes the replay's place and the seeds
+grow. With the replay as built, the check of answers comes first. The fixes that change
+the harness's own code are calls in parallel, the wait between retries and continuing a
+read, in `collect_responses`, stopping a timed-out call, in `call_with_time_out`, and
+keeping responses outside memory. The others are a new implementation of a swap point, a
+setting, or a change to the eval's own code.
+
 ## Areas
 
 - Measurement rules: the terms, the states, completeness, the outcomes and what a read
