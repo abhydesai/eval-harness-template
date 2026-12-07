@@ -229,6 +229,15 @@ leaves out, such as a stored baseline and calls in parallel, is listed with wher
 would attach in the
 ["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
 
+## At scale
+
+A read sends its seeds, the inputs, to the system under test one call after another, so
+once a live system takes the place of the example's recorded outputs, the first break
+comes as the seeds grow: a read takes as long as all its calls added together. The
+breaks that follow, as seeds, evals, runs and the time and cost of each call grow, are
+listed in order with their fix and where it attaches in
+["At scale" in `docs/SPEC.md`](docs/SPEC.md#at-scale-what-breaks-first-and-where-the-fix-attaches).
+
 ## Files
 
 | File | What it holds |
