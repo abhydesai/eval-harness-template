@@ -114,7 +114,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | A stop check, so a read can end early and the rest is Not reached | Core |
 | Assembly of observations into Complete, Degraded and Absent | Core |
 | Completeness against each metric's floor, and the three outcomes | Core |
-| A scorer per metric, which grades one Complete observation, with the number as the mean of the scores and each score in the report. A calculation over all the Complete observations in its place, for a number that is not a mean | Core |
+| A scorer per metric, which grades one Complete observation, with the number as the mean of the scores, and each score with its reason in the report. A calculation over all the Complete observations in its place, for a number that is not a mean | Core |
 | A bar: a target, what is compared with it, the direction, the data criteria and its words | Core |
 | A report per metric with every line the measurement rules list | Core |
 | An example with two evals on one set of recorded outputs of an agent, which the tests run with no network and no key | Core |

@@ -17,6 +17,7 @@ from eval_harness.eval_definition import (
     PlanObservations,
     ReportedError,
     ResponseSpec,
+    Score,
     WrongShape,
     at_least_complete_observations,
     one_observation_per_case_per_run,
@@ -84,22 +85,37 @@ def tool_call_accuracy_eval(tasks: Sequence[AgentTask]) -> Eval:
     )
 
 
-def _calls_match(complete_observation: Observation) -> float:
+def _calls_match(complete_observation: Observation) -> Score:
     # Each observation gathers the one response this eval names, of one case.
     (response,) = complete_observation.responses.values()
     (expected_calls,) = complete_observation.expected.values()
-    # The same calls in the same order, each with the same parameters.
-    return response.value == expected_calls
+    return _score_of_calls(response.value, expected_calls)
+
+
+def _score_of_calls(calls: object, expected_calls: object) -> Score:
+    """Give 1 for the same calls in the same order with the same parameters."""
+    if calls == expected_calls:
+        return Score(1.0)
+    made, expected = _number_of(calls), _number_of(expected_calls)
+    if made != expected:
+        return Score(0.0, f"{made} calls made, {expected} expected")
+    return Score(0.0, "a call differs from the expected one")
+
+
+def _number_of(calls: object) -> int:
+    return len(calls) if isinstance(calls, list) else 0
 
 
 def _metric_of_a_tool(tool: str) -> Metric:
     """Of the tasks that expect the tool, the share whose calls to it match."""
 
-    def calls_to_the_tool_match(complete_observation: Observation) -> float:
+    def calls_to_the_tool_match(complete_observation: Observation) -> Score:
         (response,) = complete_observation.responses.values()
         (expected_calls,) = complete_observation.expected.values()
         # Calls to other tools are left out on both sides, the unneeded ones too.
-        return _calls_to(tool, response.value) == _calls_to(tool, expected_calls)
+        return _score_of_calls(
+            _calls_to(tool, response.value), _calls_to(tool, expected_calls)
+        )
 
     return Metric(
         name=f"calls to {tool} that match",

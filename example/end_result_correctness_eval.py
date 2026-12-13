@@ -12,6 +12,7 @@ from eval_harness.eval_definition import (
     Metric,
     NotHere,
     ResponseSpec,
+    Score,
     WrongShape,
     at_least_complete_observations,
     one_observation_per_case_per_run,
@@ -44,11 +45,11 @@ def end_result_correctness_eval(
 ) -> Eval:
     """Build the eval: one metric, the share of tasks whose final answer is right."""
 
-    def answer_is_right(complete_observation: Observation) -> float:
+    def answer_is_right(complete_observation: Observation) -> Score:
         # Each observation gathers the one response this eval names, of one case.
         (response,) = complete_observation.responses.values()
         (expected_answer,) = complete_observation.expected.values()
-        return _is_right(response, expected_answer, answer_matches)
+        return _score_of_answer(response, expected_answer, answer_matches)
 
     return Eval(
         name="end result correctness",
@@ -75,15 +76,19 @@ def end_result_correctness_eval(
     )
 
 
-def _is_right(
+def _score_of_answer(
     response: Response, expected_answer: object, answer_matches: AnswerMatches
-) -> bool:
+) -> Score:
     # A Complete observation's response Succeeded or was Skipped. Skipped: the agent
     # finished and gave no answer, which is right only when the task expects none.
     if response.state is ResponseState.SKIPPED:
-        return expected_answer is None
-    return (
-        isinstance(expected_answer, str)
-        and isinstance(response.value, str)
-        and answer_matches(expected_answer, response.value)
-    )
+        if expected_answer is None:
+            return Score(1.0)
+        return Score(0.0, "no answer where one is expected")
+    if expected_answer is None:
+        return Score(0.0, "an answer where none is expected")
+    if not isinstance(expected_answer, str) or not isinstance(response.value, str):
+        return Score(0.0, "the answer or the expected answer is not text")
+    if answer_matches(expected_answer, response.value):
+        return Score(1.0)
+    return Score(0.0, "the answer does not give the expected answer")

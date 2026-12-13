@@ -6,7 +6,14 @@ from dataclasses import dataclass
 from statistics import mean
 from types import MappingProxyType
 
-from eval_harness.eval_definition import Bar, Compared, Direction, Estimate, Metric
+from eval_harness.eval_definition import (
+    Bar,
+    Compared,
+    Direction,
+    Estimate,
+    Metric,
+    Score,
+)
 from eval_harness.measurement_states import (
     FAILURE_STATES,
     Observation,
@@ -36,6 +43,8 @@ class MetricReport:
     against_target: str | None  # the bar's words; only when Evaluable with a bar
     # By observation id, for each Complete observation; only when Evaluable with a scorer
     scores: Mapping[str, float]
+    # By observation id, for each score that its scorer gave a reason for
+    score_reasons: Mapping[str, str]
     completeness: float
     completeness_floor: float
     planned_count: int
@@ -64,12 +73,17 @@ def report_metric(metric: Metric, observations: Sequence[Observation]) -> Metric
     lower_bound: float | None = None
     against_target: str | None = None
     scores: dict[str, float] = {}
+    score_reasons: dict[str, str] = {}
     if outcome is Outcome.EVALUABLE:
         if metric.scorer is not None:
-            scores = {
-                observation.id: float(metric.scorer(observation))
-                for observation in complete
-            }
+            for observation in complete:
+                score = metric.scorer(observation)
+                if isinstance(score, Score):
+                    scores[observation.id] = float(score.number)
+                    if score.reason is not None:
+                        score_reasons[observation.id] = score.reason
+                else:
+                    scores[observation.id] = float(score)
         estimate = _estimate(metric, complete, scores)
         number, lower_bound = estimate.number, estimate.lower_bound
         if metric.bar is not None:
@@ -83,6 +97,7 @@ def report_metric(metric: Metric, observations: Sequence[Observation]) -> Metric
         against_target=against_target,
         # Read-only, so that the scores stay those of the read.
         scores=MappingProxyType(scores),
+        score_reasons=MappingProxyType(score_reasons),
         completeness=completeness,
         completeness_floor=metric.completeness_floor,
         planned_count=len(observations),

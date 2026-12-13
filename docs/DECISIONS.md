@@ -329,3 +329,13 @@ built.
 - Rejected or not built: giving the system the input alone, since the example's replay
   finds a task's recorded output by the case's id and a live system uses the id in
   its logs; leaving it to the author's function not to read `expected`.
+
+### 2026-12-13: a scorer can give the reason for its score, and the report keeps it
+
+- Why: a score says that a case failed and not why. Reading the reasons of the failed
+  cases is how the failures of a system are sorted into kinds. A scorer returns the
+  score alone or a `Score` with a reason, `MetricReport.score_reasons` holds the
+  reasons by observation id, and the text report prints each after its score.
+- Rejected or not built: a pass or fail beside the score, set by its own threshold,
+  since a scorer that returns true or false already gives the pass rate; a reason on
+  every score, since a pass often needs none.

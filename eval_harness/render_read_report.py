@@ -48,10 +48,10 @@ def _metric_lines(report: MetricReport) -> list[str]:
         lines.append(f"    {state.value}, {kind}: {count}")
     if report.scores:
         lines.append("  Score of each Complete observation:")
-        lines.extend(
-            f"    {observation_id}: {score:.3f}"
-            for observation_id, score in report.scores.items()
-        )
+        for observation_id, score in report.scores.items():
+            reason = report.score_reasons.get(observation_id)
+            line = f"    {observation_id}: {score:.3f}"
+            lines.append(line if reason is None else f"{line}, {reason}")
     return lines
 
 
