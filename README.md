@@ -203,6 +203,11 @@ calls the scorer only when the metric's outcome is Evaluable, and the report kee
 score of each observation. A scorer can return a `Score` in place of the number alone,
 with the reason for the score, and the report keeps the reason too.
 
+A metric's plan says what one observation is. `one_observation_per_case_per_run` gives
+the scorer one case in one run. `one_observation_per_case` gives it one case with its
+responses from every run, for a metric such as the share of cases that pass in every
+run. The example's evaluations have one run and use the first.
+
 For a metric with a scorer the report also gives the lower bound of a 95% interval
 around the number, when two or more cases have a Complete observation. A bar can compare
 that lower bound with the target in place of the number. `cases_needed_for_margin`, in

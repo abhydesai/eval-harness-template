@@ -44,7 +44,7 @@ Built, with the checks and the CI workflow:
 
 - The states, a response and an observation, in `measurement_states.py`.
 - Assembly, in `assemble_observations.py`.
-- What an eval's author supplies, in `eval_definition.py`, with the two helpers.
+- What an eval's author supplies, in `eval_definition.py`, with the three helpers.
 - The types of the swap points and the read's settings, in `swap_points.py`.
 - The check of an eval and the planned observations, in `plan_read.py`.
 - One call to the system under the time-out, in `call_with_time_out.py`.
@@ -126,6 +126,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | Finer kinds under a response state, counted in the report | Extra |
 | A read report as text | Extra |
 | A criterion for a minimum number of Complete observations | Extra |
+| A plan of one observation per case over all its runs, for a scorer that grades whether a case passed in every run | Extra |
 
 ## Not built, and where each attaches
 

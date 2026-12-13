@@ -8,6 +8,8 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- `one_observation_per_case` plans one observation for each case over all its runs, so
+  a scorer can grade whether a case passed in every run or in one of them.
 - For a metric with a scorer, `MetricReport.lower_bound` is the lower end of a 95%
   interval around the number, worked out from the scores with the runs of one case as
   one unit. It is none when the Complete observations are of one case. A scorer can

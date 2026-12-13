@@ -203,12 +203,13 @@ The fields of `Eval` are what an author supplies. They are not swap points. None
 can change a state, completeness, an outcome or a count: an author's function is given
 data and returns data, and the harness decides the rest.
 
-Two helpers for authors are built:
+Three helpers for authors are built:
 
 ```python
 def one_observation_per_case_per_run(
     response_names: Sequence[str],
 ) -> PlanObservations: ...
+def one_observation_per_case(response_names: Sequence[str]) -> PlanObservations: ...
 def at_least_complete_observations(count: int) -> Criterion: ...
 ```
 
@@ -616,3 +617,12 @@ Scores
     over the margin, squared and rounded up. The standard deviation is 0.5 unless
     given, the largest that scores of 1 and 0 can have. The number is never below
     two, the fewest cases that give an interval. A margin of 0 or less is refused.
+
+Plans
+
+33. `one_observation_per_case` plans one observation for each case, with the case's id
+    as its id, which gathers the named responses of every run. A scorer is then given
+    a case's responses over all the runs, and can grade whether the case passed in
+    every run or in one of them. A response that failed in one run makes the case's
+    observation Degraded, by the assembly rules, so the case has no score. Each case
+    is one unit of the interval of rule 31.

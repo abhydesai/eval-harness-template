@@ -53,7 +53,8 @@ common differences.
 | The system is an HTTP service, a model API or a subprocess | A new function of the type `SystemUnderTest` that makes the call. Its errors and time-outs need no handling: the harness turns them into states |
 | The evaluation measures something else than tool calls or final answers | A new file beside the two example evaluations, with a reader for each response it names and a scorer for each metric |
 | A metric's number is not a mean of scores, for example a rate of agreement between two judges | A calculation in place of the metric's scorer, a function of the type `Calculate` |
-| A metric's unit is not one input in one run, for example one input across all runs | A new function of the type `PlanObservations` |
+| A metric's unit is one input across all its runs, for example whether it passed in every run | `one_observation_per_case` as the metric's plan |
+| A metric's unit is something else, for example two inputs compared | A new function of the type `PlanObservations` |
 | An output is free text with an expected answer | The example's `answer_is_entailed`, as it is |
 | An output is judged by a model API | A function of the type `AnswerMatches`, or the scorer's own code |
 | Outputs are compared exactly | A scorer that compares them. The entailment model, its module and its dependency group are deleted with the example that uses them |
