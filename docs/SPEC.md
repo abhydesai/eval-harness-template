@@ -66,7 +66,9 @@ Built, with the checks and the CI workflow:
   observations whose score changed each way, and McNemar's test on them.
 - The example, in `example/`: two evals of an agent's recorded outputs, one of its tool
   calls and one of its final answers, with an entailment model that judges the answers.
-  The eval of the tool calls has a metric over all the tasks and one for each tool.
+  The eval of the tool calls has a metric over all the tasks and one for each tool. A
+  third eval checks the judge against twelve pairs labelled by hand, with its true
+  positive rate, its true negative rate and Cohen's kappa, which is a calculation.
 
 Update this section in the change that builds or removes a part.
 
@@ -127,6 +129,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | A bar: a target, what is compared with it, the direction, the data criteria and its words | Core |
 | A report per metric with every line the measurement rules list | Core |
 | An example with two evals on one set of recorded outputs of an agent, which the tests run with no network and no key | Core |
+| An eval of the example's judge against labels given by hand: the true positive rate, the true negative rate and Cohen's kappa | Extra |
 | A check of a free-text answer with an entailment model, in the example | Extra |
 | Finer kinds under a response state, counted in the report | Extra |
 | A read report as text | Extra |

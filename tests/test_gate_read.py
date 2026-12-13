@@ -2,7 +2,12 @@
 
 import pytest
 
-from eval_harness.compare_reads import MetricComparison, ReadComparison, compare_reads
+from eval_harness.compare_reads import (
+    MetricComparison,
+    ReadComparison,
+    compare_reads,
+    p_value_of_changes,
+)
 from eval_harness.eval_definition import (
     Bar,
     Case,
@@ -12,6 +17,7 @@ from eval_harness.eval_definition import (
     Here,
     Metric,
     ResponseSpec,
+    at_least_complete_observations,
     one_observation_per_case_per_run,
 )
 from eval_harness.gate_read import gate_comparison, gate_read
@@ -35,7 +41,10 @@ def at_or_above(target: float) -> Bar:
 
 
 def read_of(
-    answers: dict[str, object], target: float | None = 0.5, floor: float = 0.0
+    answers: dict[str, object],
+    target: float | None = 0.5,
+    floor: float = 0.0,
+    bar: Bar | None = None,
 ) -> ReadReport:
     """A read of a made-up system that gives each case its answer, or raises it."""
 
@@ -57,7 +66,7 @@ def read_of(
                 plan_observations=one_observation_per_case_per_run(["answer"]),
                 scorer=said_yes,
                 completeness_floor=floor,
-                bar=None if target is None else at_or_above(target),
+                bar=bar or (None if target is None else at_or_above(target)),
             ),
         ),
     )
@@ -84,6 +93,45 @@ def test_a_metric_with_a_bar_and_no_number_fails_the_gate() -> None:
     assert result.reasons == (
         "share that say yes: Ineligible, so it has no number to compare with its target",
     )
+
+
+def test_a_metric_whose_bar_has_a_criterion_that_is_not_met_fails_the_gate() -> None:
+    bar = Bar(
+        0.5,
+        Compared.NUMBER,
+        Direction.AT_OR_ABOVE,
+        "meets it",
+        "misses it",
+        criteria=(at_least_complete_observations(5),),
+    )
+
+    result = gate_read(read_of({"a": "yes", "b": "yes"}, bar=bar))
+
+    (reason,) = result.reasons
+    assert reason == (
+        "share that say yes: Not qualified, "
+        "so it has no number to compare with its target"
+    )
+
+
+@pytest.mark.parametrize(
+    ("pass_to_fail", "level", "p_value_and_level"),
+    [
+        # Rounded to three places, the first p-value would print as equal to its level.
+        (10, 0.002, "a p-value of 0.001953125, below the level of 0.002"),
+        # Rounded to three digits, the second would print as above its level.
+        (9, 0.003907, "a p-value of 0.00390625, below the level of 0.003907"),
+    ],
+)
+def test_a_reason_gives_the_p_value_and_the_level_in_full(
+    pass_to_fail: int, level: float, p_value_and_level: str
+) -> None:
+    p_value = p_value_of_changes(0, pass_to_fail)
+
+    result = gate_comparison(comparison_with(pass_to_fail, 0, p_value), level)
+
+    (reason,) = result.reasons
+    assert reason.endswith(p_value_and_level)
 
 
 def test_a_metric_with_no_bar_cannot_fail_the_gate() -> None:
@@ -138,7 +186,7 @@ def test_a_failed_comparison_gives_the_counts_and_the_p_value_as_its_reason() ->
     (reason,) = result.reasons
     assert reason == (
         "made-up: 7 went from pass to fail and 1 from fail to pass, "
-        "with a p-value of 0.070"
+        "with a p-value of 0.0703, below the level of 0.1"
     )
 
 
@@ -158,5 +206,5 @@ def test_a_candidate_read_that_fails_six_cases_the_baseline_passed_fails() -> No
     (reason,) = result.reasons
     assert reason == (
         "share that say yes: 6 went from pass to fail and 0 from fail to pass, "
-        "with a p-value of 0.031"
+        "with a p-value of 0.03125, below the level of 0.05"
     )

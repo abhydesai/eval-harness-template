@@ -51,8 +51,11 @@ def gate_comparison(comparison: ReadComparison, level: float = USUAL_LEVEL) -> G
     for metric in comparison.metrics:
         worse, better = len(metric.pass_to_fail), len(metric.fail_to_pass)
         if metric.p_value is not None and worse > better and metric.p_value < level:
+            # Both numbers in full: a rounded p-value can print as equal to the level,
+            # or above it.
             reasons.append(
                 f"{metric.metric_name}: {worse} went from pass to fail and {better} "
-                f"from fail to pass, with a p-value of {metric.p_value:.3f}"
+                f"from fail to pass, with a p-value of {metric.p_value!r}, "
+                f"below the level of {level!r}"
             )
     return GateResult(passed=not reasons, reasons=tuple(reasons))

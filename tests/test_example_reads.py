@@ -6,6 +6,8 @@ import re
 import tomllib
 from pathlib import Path
 
+import pytest
+
 from eval_harness.gate_read import gate_read
 from eval_harness.measurement_states import CaseStatus, Outcome, ResponseState
 from eval_harness.render_read_report import render_read_report
@@ -13,6 +15,7 @@ from eval_harness.report_metric import CountAndShare
 from eval_harness.run_read import ReadReport, run_read
 from eval_harness.save_read_report import read_report_from_json, read_report_to_json
 from eval_harness.swap_points import ReadSettings
+from example.__main__ import main
 from example.answer_is_entailed import ENTAILMENT_THRESHOLD, answer_is_entailed
 from example.end_result_correctness_eval import end_result_correctness_eval
 from example.recorded_agent import AgentTask, load_agent_tasks, replay_recorded_outputs
@@ -369,3 +372,22 @@ def test_the_gate_fails_the_tool_call_read_and_passes_the_end_result_read() -> N
         "tool calls that match: below the target of 0.8",
     )
     assert gate_read(end_results).passed
+
+
+def test_the_entry_module_prints_the_gate_and_ends_with_exit_code_1(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The stand-in knows the tasks' pairs only, so it calls every labelled pair wrong:
+    # the third read's judge misses two bars, and both are among the gate's reasons.
+    with pytest.raises(SystemExit) as ended:
+        main(judged_by_hand)
+
+    assert ended.value.code == 1
+    printed = capsys.readouterr().out
+    assert "\nEval: judge agreement with a person\n" in printed
+    assert printed.endswith(
+        "Gate: fail\n"
+        "  tool call accuracy, tool calls that match: below the target of 0.8\n"
+        "  judge agreement with a person, true positive rate: below the target of 0.8\n"
+        "  judge agreement with a person, Cohen's kappa: below the target of 0.6\n"
+    )

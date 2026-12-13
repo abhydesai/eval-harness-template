@@ -8,12 +8,17 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- The example has a third eval, of its judge: `example/judge_agreement_eval.py` runs
+  the check of an answer on twelve pairs labelled by hand and gives its true positive
+  rate, its true negative rate and Cohen's kappa. `python -m example` prints its
+  report after the other two. `main` of the example takes the check of an answer.
 - A read can be gated for a CI job: `gate_read` fails when a metric with a bar misses
   it or has no number, and `gate_comparison` fails when a metric got worse than a
   baseline read with a p-value below the level. `MetricReport` has two new fields,
   `has_bar` and `bar_met`, which a saved read holds too. `python -m example` now
   prints a gate line and ends with exit code 1, because the example's tool calls miss
-  their target.
+  their target. A read saved before a field was added to `MetricReport` is refused
+  with an error that names the field, and has to be saved again.
 - Two reads of one eval can be compared: `compare_reads` gives, for each metric, the
   observations whose score went from fail to pass and from pass to fail, the mean
   difference, and the p-value of McNemar's exact test. `MetricReport` has a new field,
@@ -47,7 +52,7 @@ the same day adds a number, as in `2026-12-04.1`.
   text report give the score of each observation. `calculate` stays for a number that
   is not a mean of scores, and a metric has one of the two. `Metric` takes its fields
   by keyword only.
-  All the example's metrics use scorers.
+  All the metrics of the example's two evals of the agent use scorers.
 - A seed is renamed a case, short for test case. `Seed` is `Case` and its `payload` is
   `input`. Every name built on "seed" follows: `Eval.cases`, `case_id`, `CaseStatus`,
   `case_statuses`, `case_status_counts`, `one_observation_per_case_per_run`, and

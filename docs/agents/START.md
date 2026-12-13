@@ -31,14 +31,14 @@ the answers.
 ## 2. Run the example as it is
 
 Follow "Run the example" in `README.md`. Then read `docs/spec/measurement-rules.md`
-with the person's system in mind, and show the person the two printed reports and the
+with the person's system in mind, and show the person the three printed reports and the
 table of tasks in "The example" of `docs/spec/harness.md`. This shows the person what
 they start from: the states, completeness, the outcomes and the lines of a report.
 
-Go on when the command has printed both reports. If the entailment model's packages
+Go on when the command has printed its three reports. If the entailment model's packages
 cannot be installed or its weights cannot be downloaded, run `npm test`, which runs
-the same two reads with a stand-in for the model. When it passes, show the person the
-two reports printed in "Run the example" of `README.md`, go on, and take the reason to
+the same three reads with a stand-in for the model. When it passes, show the person the
+reports printed in "Run the example" of `README.md`, go on, and take the reason to
 step 3 as one of the answers.
 
 ## 3. Agree what changes
@@ -51,12 +51,13 @@ common differences.
 |---|---|
 | The system is a Python function, or its outputs are already recorded in a file | A function of the type `SystemUnderTest`, or the example's `replay_recorded_outputs` on tasks built from the person's file |
 | The system is an HTTP service, a model API or a subprocess | A new function of the type `SystemUnderTest` that makes the call. Its errors and time-outs need no handling: the harness turns them into states |
-| The evaluation measures something else than tool calls or final answers | A new file beside the two example evaluations, with a reader for each response it names and a scorer for each metric |
-| A metric's number is not a mean of scores, for example a rate of agreement between two judges | A calculation in place of the metric's scorer, a function of the type `Calculate` |
+| The evaluation measures something else than tool calls or final answers | A new file beside the example evaluations, with a reader for each response it names and a scorer for each metric |
+| A metric's number is not a mean of scores, for example a rate of agreement between two judges | A calculation in place of the metric's scorer, a function of the type `Calculate`, as `cohens_kappa` is in the example |
 | A metric's unit is one input across all its runs, for example whether it passed in every run | `one_observation_per_case` as the metric's plan |
 | A metric's unit is something else, for example two inputs compared | A new function of the type `PlanObservations` |
 | An output is free text with an expected answer | The example's `answer_is_entailed`, as it is |
 | An output is judged by a model API | A function of the type `AnswerMatches`, or the scorer's own code |
+| The judge must be checked against labels given by people | The example's `judge_agreement_eval`, as it is, on the person's own labelled pairs in place of `example/labelled_answer_pairs.json`. The pairs need one or more of each label, or the eval is refused before any call |
 | Outputs are compared exactly | A scorer that compares them. The entailment model, its module and its dependency group are deleted with the example that uses them |
 | The inputs are in a dataset or another file format | Code that builds the cases, each with its input and what is expected for it, as `load_agent_tasks` and `cases_of` do in the example |
 | Calls cost money and a read must stop at a limit | A new function of the type `StopCheck` |
