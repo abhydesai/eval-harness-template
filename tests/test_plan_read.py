@@ -6,7 +6,10 @@ from dataclasses import astuple, replace
 import pytest
 
 from eval_harness.eval_definition import (
+    Bar,
     Case,
+    Compared,
+    Direction,
     Estimate,
     Eval,
     Here,
@@ -26,6 +29,9 @@ from eval_harness.plan_read import EvalDefinitionError, plan_read
 from eval_harness.swap_points import ReadSettings
 
 SETTINGS = ReadSettings(time_out_seconds=1.0, retries=0)
+
+
+LOWER_BAR = Bar(0.5, Compared.LOWER_BOUND, Direction.AT_OR_ABOVE, "met", "not met")
 
 
 def metric_named(name: str, **changes: object) -> Metric:
@@ -84,6 +90,7 @@ def test_a_valid_eval_is_planned_with_one_observation_per_case_per_run() -> None
         {"metrics": (metric_named("m", plan_observations=plans()),)},
         {"metrics": (metric_named("m", calculate=None),)},
         {"metrics": (metric_named("m", scorer=lambda complete_observation: 1.0),)},
+        {"metrics": (metric_named("m", calculate=None, scorer=float, bar=LOWER_BAR),)},
     ],
     ids=[
         "no run",
@@ -97,6 +104,7 @@ def test_a_valid_eval_is_planned_with_one_observation_per_case_per_run() -> None
         "a metric that plans no observation",
         "a metric with no scorer and no calculation",
         "a metric with a scorer and a calculation",
+        "a scorer with a bar on the lower bound",
     ],
 )
 def test_an_eval_that_breaks_a_rule_is_refused(broken: dict[str, object]) -> None:

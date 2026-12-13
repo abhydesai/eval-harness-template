@@ -407,13 +407,14 @@ def test_a_scorer_is_not_called_and_no_score_is_kept_unless_the_metric_is_evalua
     assert (report.scores, report.number) == ({}, None)
 
 
-def test_a_bar_on_the_lower_bound_of_a_metric_with_a_scorer_ends_with_an_error() -> None:
-    metric = metric_with_scorer(
-        RecordingScorer({"case-1": 1.0}), bar_with(compared=Compared.LOWER_BOUND)
-    )
+def test_the_mean_of_scores_is_not_moved_by_rounding_as_they_are_added() -> None:
+    observations = observations_with(A_COMPLETE, A_COMPLETE, A_COMPLETE)
+    scorer = RecordingScorer({"case-1": 0.1, "case-2": 0.1, "case-3": 0.1})
+    bar = bar_with(target=0.1, direction=Direction.AT_OR_BELOW)
 
-    with pytest.raises(ValueError, match="'made-up'.*lower bound"):
-        report_metric(metric, observations_with(A_COMPLETE))
+    report = report_metric(metric_with_scorer(scorer, bar), observations)
+
+    assert (report.number, report.against_target) == (0.1, "meets it")
 
 
 def test_a_metric_with_a_calculation_has_no_scores() -> None:

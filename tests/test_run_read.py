@@ -225,6 +225,10 @@ BROKEN_BAR = replace(BAR, criteria=(Criterion("broken", broken),))
             replace(EVAL, metrics=(replace(BOTH, calculate=broken),)), id="calculate"
         ),
         pytest.param(
+            replace(EVAL, metrics=(replace(BOTH, calculate=None, scorer=broken),)),
+            id="a scorer",
+        ),
+        pytest.param(
             replace(EVAL, metrics=(replace(BOTH, bar=BROKEN_BAR),)), id="a criterion"
         ),
     ],

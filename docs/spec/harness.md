@@ -535,7 +535,8 @@ The report
     as the direction says, and `words_when_not_met` otherwise. Both directions are
     tested with the compared value equal to the target, which meets the bar.
 23. A bar that compares the lower bound, with a calculation that returns no lower
-    bound or with a scorer, ends the read with an error.
+    bound, ends the read with an error. With a scorer, which gives no lower bound, such
+    a bar is refused before any call.
 24. `degraded` and `absent` hold the count, and the count divided by the planned
     observations. The Complete, Degraded and Absent counts add up to `planned_count`.
     `complete_with_none_succeeded_count` is the number of Complete observations in

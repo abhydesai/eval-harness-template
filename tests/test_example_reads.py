@@ -247,6 +247,8 @@ def test_the_text_of_a_report_gives_a_number_only_to_an_evaluable_metric() -> No
     assert "Outcome: Evaluable" in evaluable_text
     assert "Number: 0.667" in evaluable_text
     assert "Against its target: below the target of 0.8" in evaluable_text
+    assert "    train-fare-in-dollars, run 1: 0.000" in evaluable_text
+    assert "Score of each" not in ineligible_text
     assert "Outcome: Ineligible" in ineligible_text
     assert "Number" not in ineligible_text
     assert "Against its target" not in ineligible_text

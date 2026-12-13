@@ -69,7 +69,7 @@ class Response:
 
 @dataclass(frozen=True)
 class Observation:
-    """The responses a metric gathers into one unit of its calculation, with a state."""
+    """The responses a metric gathers into one unit of its number, with a state."""
 
     id: str
     state: ObservationState

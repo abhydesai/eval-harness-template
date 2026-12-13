@@ -12,7 +12,8 @@ the same day adds a number, as in `2026-12-04.1`.
   observation. The number is the mean of the scores, and `MetricReport.scores` and the
   text report give the score of each observation. `calculate` stays for a number that
   is not a mean of scores, and a metric has one of the two. `Metric` takes its fields
-  by keyword only. The example's three metrics use scorers.
+  by keyword only. A scorer with a bar on the lower bound is refused before any call.
+  All the example's metrics use scorers.
 - A seed is renamed a case, short for test case. `Seed` is `Case` and its `payload` is
   `input`. Every name built on "seed" follows: `Eval.cases`, `case_id`, `CaseStatus`,
   `case_statuses`, `case_status_counts`, `one_observation_per_case_per_run`, and
