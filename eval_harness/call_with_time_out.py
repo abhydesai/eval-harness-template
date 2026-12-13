@@ -1,6 +1,6 @@
 """One call to the system under test, under the time-out, and what it can give back."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from queue import Empty, SimpleQueue
 from threading import Thread
 
@@ -41,8 +41,8 @@ def call_with_time_out(
 ) -> CallResult:
     """Send one case to the system, and wait for it no longer than the time-out.
 
-    The system is given the case's id and input only: `expected` is taken off first,
-    so that no system can read what the eval expects of it.
+    The system is given a new plain `Case` that holds the case's id and input only, so
+    `expected` is not in what the harness passes, whatever subclass the case is.
 
     Nothing the system does makes this raise. An error of the system is a result of the
     call, `Raised`, and so is a call that takes too long, `TimedOut`.
@@ -51,7 +51,9 @@ def call_with_time_out(
     Every error is the one result `Raised`, with its type and text kept in the message.
     """
     results: SimpleQueue[CallResult] = SimpleQueue()
-    case_as_sent = replace(case, expected=None)
+    # Built new and not with `dataclasses.replace`, which would keep a subclass of
+    # `Case` and run its `__post_init__`, and that could put `expected` back.
+    case_as_sent = Case(id=case.id, input=case.input)
 
     def send() -> None:
         try:

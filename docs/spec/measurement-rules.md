@@ -16,7 +16,7 @@ the answer.
 | Read | One execution of an eval: all its runs and the metrics computed from them |
 | Run | One pass over the cases inside a read |
 | Case | One test case: one input sent into a read and, when the eval has one, what is expected back for it. The system under test is given the input and never what is expected. A scorer or a calculation is given both |
-| Call | One invocation of the system under test. It takes a case's input and returns responses |
+| Call | One invocation of the system under test. It takes a case with what is expected taken off, so the case's id and input, and returns responses |
 | Response | One named output a call returns, in one state. A response can hold a list, and the list can be empty |
 | Observation | The set of responses a metric gathers into one unit of its number. The metric names which responses it gathers |
 | Assembly | The step at the end of a read that gathers, for each observation, the responses the metric requires, and sets the observation's state from their states. It does not change any response's state |

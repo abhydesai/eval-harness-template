@@ -1,5 +1,6 @@
 """Rules 6 and 7: one call to the system, which returns, raises or passes its time-out."""
 
+from dataclasses import dataclass
 from threading import Event
 
 from eval_harness.call_with_time_out import (
@@ -31,6 +32,26 @@ def test_a_call_that_returns_gives_what_the_system_returned_for_that_case() -> N
 def test_the_system_is_given_the_case_without_what_is_expected_of_it() -> None:
     given: list[Case] = []
     case = Case("case-1", input=3, expected=6)
+
+    call_with_time_out(given.append, case, LONG_TIME_OUT_SECONDS)
+
+    assert given == [Case("case-1", input=3, expected=None)]
+
+
+@dataclass(frozen=True)
+class CaseThatPutsExpectedBack(Case):
+    """A case that sets `expected` again each time it is built, from another field."""
+
+    kept: object = None
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "expected", self.kept)
+
+
+def test_the_system_is_given_a_plain_case_whatever_subclass_the_case_is() -> None:
+    given: list[Case] = []
+    case = CaseThatPutsExpectedBack("case-1", input=3, kept=6)
+    assert case.expected == 6
 
     call_with_time_out(given.append, case, LONG_TIME_OUT_SECONDS)
 
