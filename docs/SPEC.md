@@ -44,7 +44,7 @@ Built, with the checks and the CI workflow:
 
 - The states, a response and an observation, in `measurement_states.py`.
 - Assembly, in `assemble_observations.py`.
-- What an eval's author supplies, in `eval_definition.py`, with the two helpers.
+- What an eval's author supplies, in `eval_definition.py`, with the three helpers.
 - The types of the swap points and the read's settings, in `swap_points.py`.
 - The check of an eval and the planned observations, in `plan_read.py`.
 - One call to the system under the time-out, in `call_with_time_out.py`.
@@ -53,7 +53,10 @@ Built, with the checks and the CI workflow:
 - The loop over runs and cases, with the retries and the stop, in
   `collect_responses.py`.
 - One metric's report, in `report_metric.py`: completeness, the outcome, the score of
-  each Complete observation, the number, the comparison with the target and the counts.
+  each Complete observation, the number, the lower bound of its interval, the
+  comparison with the target and the counts.
+- The standard error and the 95% interval of a mean of scores, with cases as the unit,
+  and the number of cases a wanted margin needs, in `interval_of_scores.py`.
 - The one entry point, in `run_read.py`, which returns a read's report.
 - A read report as text, in `render_read_report.py`.
 - The example, in `example/`: two evals of an agent's recorded outputs, one of its tool
@@ -123,6 +126,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | Finer kinds under a response state, counted in the report | Extra |
 | A read report as text | Extra |
 | A criterion for a minimum number of Complete observations | Extra |
+| A plan of one observation per case over all its runs, for a scorer that grades whether a case passed in every run | Extra |
 
 ## Not built, and where each attaches
 

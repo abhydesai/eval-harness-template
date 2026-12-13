@@ -203,12 +203,13 @@ The fields of `Eval` are what an author supplies. They are not swap points. None
 can change a state, completeness, an outcome or a count: an author's function is given
 data and returns data, and the harness decides the rest.
 
-Two helpers for authors are built:
+Three helpers for authors are built:
 
 ```python
 def one_observation_per_case_per_run(
     response_names: Sequence[str],
 ) -> PlanObservations: ...
+def one_observation_per_case(response_names: Sequence[str]) -> PlanObservations: ...
 def at_least_complete_observations(count: int) -> Criterion: ...
 ```
 
@@ -563,9 +564,9 @@ The report
     tested with the compared value equal to the target, which meets the bar.
 23. A bar that compares the lower bound, with a calculation that returns no lower
     bound, ends the read with an error. With a scorer, such a bar compares the lower
-    bound of rule 31, and the outcome is Not qualified when the Complete observations
-    are of fewer than two cases, since one case gives no interval. The scorer is not
-    called then.
+    bound of rule 31, and the outcome is Not qualified when rule 31 gives no lower
+    bound: the Complete observations are of one unit, or two units share a case. The
+    scorer is not called then.
 24. `degraded` and `absent` hold the count, and the count divided by the planned
     observations. The Complete, Degraded and Absent counts add up to `planned_count`.
     `complete_with_none_succeeded_count` is the number of Complete observations in
@@ -598,7 +599,7 @@ Scores
     after the score. `scores` is empty for a metric with a calculation, and
     for a metric that is not Evaluable.
 31. For an Evaluable metric with a scorer and Complete observations of two or more
-    cases, `lower_bound` is the lower end of the 95% interval of the mean: `number`
+    units, `lower_bound` is the lower end of the 95% interval of the mean: `number`
     less 1.96 standard errors, by the normal approximation. The unit of the standard
     error is the case and not the score, because the scores of one case over several
     runs are not independent. The observations that gather responses of the same
@@ -607,9 +608,21 @@ Scores
     squares of those differences, times the units over the units less one, divided by
     the number of scores. With the same number of scores in every unit, that is the
     standard deviation of the units' means over the square root of the number of
-    units. With Complete observations of one case, `lower_bound` is none.
+    units. `lower_bound` is none with Complete observations of one unit, and when two
+    units share a case, because their scores are then not independent.
+    `standard_error_of_the_mean` refuses fewer than two units and a unit with no
+    score.
 32. `cases_needed_for_margin` gives the number of cases, with one run, whose 95%
     interval reaches a wanted margin to each side: 1.96 times the standard deviation
     over the margin, squared and rounded up. The standard deviation is 0.5 unless
-    given, the largest that scores of 1 and 0 can have. A margin of 0 or less is
-    refused.
+    given, the largest that scores of 1 and 0 can have. The number is never below
+    two, the fewest cases that give an interval. A margin of 0 or less is refused.
+
+Plans
+
+33. `one_observation_per_case` plans one observation for each case, with the case's id
+    as its id, which gathers the named responses of every run. A scorer is then given
+    a case's responses over all the runs, and can grade whether the case passed in
+    every run or in one of them. A response that failed in one run makes the case's
+    observation Degraded, by the assembly rules, so the case has no score. Each case
+    is one unit of the interval of rule 31.

@@ -190,6 +190,29 @@ def one_observation_per_case_per_run(response_names: Sequence[str]) -> PlanObser
     return plan
 
 
+def one_observation_per_case(response_names: Sequence[str]) -> PlanObservations:
+    """Plan one observation for each case, gathering the named responses of every run.
+
+    A scorer can then grade a case over its runs: whether it passed in every run, or
+    in one of them. A run whose response failed makes the observation Degraded.
+    """
+
+    def plan(cases: Sequence[Case], runs: int) -> Sequence[PlannedObservation]:
+        return [
+            PlannedObservation(
+                id=case.id,
+                gathers=frozenset(
+                    ResponseAddress(run, case.id, name)
+                    for run in range(1, runs + 1)
+                    for name in response_names
+                ),
+            )
+            for case in cases
+        ]
+
+    return plan
+
+
 def at_least_complete_observations(count: int) -> Criterion:
     """A criterion that is met by `count` or more Complete observations."""
     return Criterion(

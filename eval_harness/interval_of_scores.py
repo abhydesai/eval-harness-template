@@ -25,8 +25,11 @@ def standard_error_of_the_mean(scores_of_each_case: Sequence[Sequence[float]]) -
     score per case it is the usual standard error of a mean.
     """
     cases = len(scores_of_each_case)
-    if cases < 2:
-        raise ValueError("a standard error needs the scores of two or more cases")
+    if cases < 2 or not all(scores_of_each_case):
+        raise ValueError(
+            "a standard error needs the scores of two or more cases, "
+            "and one score or more of each"
+        )
     every_score = [score for scores in scores_of_each_case for score in scores]
     mean_of_all = mean(every_score)
     squared_differences = fsum(
@@ -48,7 +51,9 @@ def cases_needed_for_margin(
 
     It is for planning an eval with one run. The default deviation is the largest
     that pass or fail scores can have, so the number is enough whatever the pass rate.
+    It is never below two, the fewest cases that give an interval.
     """
     if margin <= 0 or standard_deviation < 0:
         raise ValueError("the margin must be above 0, and the deviation 0 or more")
-    return ceil((STANDARD_ERRORS_AT_95_PERCENT * standard_deviation / margin) ** 2)
+    cases = ceil((STANDARD_ERRORS_AT_95_PERCENT * standard_deviation / margin) ** 2)
+    return max(cases, 2)

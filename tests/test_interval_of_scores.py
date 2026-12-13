@@ -50,14 +50,19 @@ def test_cases_with_different_numbers_of_scores_are_weighed_by_their_scores() ->
     assert standard_error_of_the_mean([[1.0, 1.0], [0.0]]) == pytest.approx(4 / 9)
 
 
-def test_the_scores_of_one_case_give_no_standard_error() -> None:
+@pytest.mark.parametrize("scores_of_each_case", [[[1.0, 0.0, 1.0]], [[1.0, 0.0], []]])
+def test_the_scores_of_fewer_than_two_cases_give_no_standard_error(
+    scores_of_each_case: list[list[float]],
+) -> None:
+    # A case with no score is not a case with scores, so the second has one.
     with pytest.raises(ValueError, match="two or more cases"):
-        standard_error_of_the_mean([[1.0, 0.0, 1.0]])
+        standard_error_of_the_mean(scores_of_each_case)
 
 
 @pytest.mark.parametrize(
     ("margin", "standard_deviation", "cases"),
-    [(0.1, 0.5, 97), (0.05, 0.5, 385), (0.1, 0.3, 35)],
+    # The last two would be 1 and 0 by the formula, and one case gives no interval.
+    [(0.1, 0.5, 97), (0.05, 0.5, 385), (0.1, 0.3, 35), (0.5, 0.2, 2), (0.1, 0.0, 2)],
 )
 def test_the_cases_needed_for_a_margin_are_rounded_up(
     margin: float, standard_deviation: float, cases: int
@@ -71,14 +76,19 @@ def test_a_margin_of_zero_is_refused() -> None:
 
 
 def complete_observation(case_id: str, run: int = 1) -> Observation:
-    address = ResponseAddress(run, case_id, "response")
-    response = Response(address, ResponseState.SUCCEEDED)
+    return observation_of([case_id], run, ResponseState.SUCCEEDED)
+
+
+def observation_of(case_ids: list[str], run: int, state: ResponseState) -> Observation:
+    """One observation that gathers one response of each case, all in one state."""
+    addresses = [ResponseAddress(run, case_id, "response") for case_id in case_ids]
+    complete = state is ResponseState.SUCCEEDED
     return Observation(
-        f"{case_id}, run {run}",
-        ObservationState.COMPLETE,
-        {address: response},
+        f"{' and '.join(case_ids)}, run {run}",
+        ObservationState.COMPLETE if complete else ObservationState.ABSENT,
+        {address: Response(address, state) for address in addresses},
         frozenset(),
-        {case_id: None},
+        dict.fromkeys(case_ids),
     )
 
 
@@ -160,3 +170,34 @@ def test_a_bar_on_the_lower_bound_is_not_qualified_with_the_scores_of_one_case()
     report = report_metric(metric, observations)
 
     assert (report.outcome, report.number) == (Outcome.NOT_QUALIFIED, None)
+
+
+def test_the_cases_that_count_for_such_a_bar_are_those_with_a_complete_observation() -> (
+    None
+):
+    # Two cases are planned, and only the first has Complete observations.
+    observations = [
+        complete_observation("a", 1),
+        complete_observation("a", 2),
+        observation_of(["b"], 1, ResponseState.NOT_REACHED),
+        observation_of(["b"], 2, ResponseState.NOT_REACHED),
+    ]
+
+    report = report_metric(metric_scoring({}, bar_on_the_lower_bound(0.5)), observations)
+
+    assert (report.outcome, report.complete_count) == (Outcome.NOT_QUALIFIED, 2)
+
+
+def test_observations_that_share_a_case_across_units_give_no_interval() -> None:
+    # The case "a" is in both units, so their scores are not independent.
+    observations = [observation_of(["a", "b"], 1, ResponseState.SUCCEEDED)]
+    observations.append(observation_of(["a", "c"], 1, ResponseState.SUCCEEDED))
+    scores = {"a and b, run 1": 1.0, "a and c, run 1": 0.0}
+
+    plain = report_metric(metric_scoring(scores), observations)
+    with_a_bar = report_metric(
+        metric_scoring(scores, bar_on_the_lower_bound(0.5)), observations
+    )
+
+    assert (plain.number, plain.lower_bound) == (0.5, None)
+    assert with_a_bar.outcome is Outcome.NOT_QUALIFIED
