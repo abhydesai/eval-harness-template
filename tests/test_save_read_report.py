@@ -1,6 +1,8 @@
 """Rule 34: a read report saved as JSON text reads back as the report that was saved."""
 
 import json
+from collections.abc import Sequence
+from enum import StrEnum
 from itertools import count
 from types import MappingProxyType
 
@@ -12,6 +14,7 @@ from eval_harness.eval_definition import (
     Compared,
     DidNotComeBack,
     Direction,
+    Estimate,
     Eval,
     Finding,
     Here,
@@ -26,6 +29,7 @@ from eval_harness.eval_definition import (
 from eval_harness.measurement_states import (
     CaseStatus,
     Observation,
+    Outcome,
     Response,
     ResponseAddress,
     ResponseState,
@@ -122,7 +126,7 @@ def test_a_saved_read_reads_back_as_the_report_that_was_saved() -> None:
 def test_the_text_names_its_format_and_gives_each_state_by_its_name() -> None:
     saved = json.loads(read_report_to_json(read_with_every_state()))
 
-    assert saved["format"] == FORMAT
+    assert saved["format"] == FORMAT == 1
     assert saved["responses"][0] == {
         "run": 1,
         "case_id": "right",
@@ -156,15 +160,44 @@ def report_with_the_value(value: object) -> ReadReport:
     )
 
 
+class Answer(StrEnum):
+    YES = "yes"
+
+
+LIST_THAT_HOLDS_ITSELF: list[object] = []
+LIST_THAT_HOLDS_ITSELF.append(LIST_THAT_HOLDS_ITSELF)
+DICT_THAT_HOLDS_ITSELF: dict[str, object] = {}
+DICT_THAT_HOLDS_ITSELF["self"] = {"deeper": DICT_THAT_HOLDS_ITSELF}
+
+
 @pytest.mark.parametrize(
     "value",
-    [("a", "tuple"), {"a set"}, {1: "a number key"}, float("nan"), {"deep": [object()]}],
+    [
+        ("a", "tuple"),
+        {"a set"},
+        {1: "a number key"},
+        float("nan"),
+        {"deep": [object()]},
+        # It equals the text "yes", and would read back as that text.
+        {"answer": Answer.YES},
+        LIST_THAT_HOLDS_ITSELF,
+        DICT_THAT_HOLDS_ITSELF,
+    ],
 )
 def test_a_value_that_is_not_a_json_value_is_refused_by_its_response(
     value: object,
 ) -> None:
     with pytest.raises(ValueError, match="'answer' of the case 'a case' in run 1"):
         read_report_to_json(report_with_the_value(value))
+
+
+def test_a_value_that_holds_one_list_in_two_places_is_saved() -> None:
+    shared = ["yes"]
+    report = report_with_the_value({"first": shared, "second": shared})
+
+    saved = read_report_from_json(read_report_to_json(report))
+
+    assert list(saved.responses.values()) == list(report.responses.values())
 
 
 def test_the_counts_of_the_case_statuses_are_counted_again_on_reading() -> None:
@@ -178,7 +211,85 @@ def test_the_counts_of_the_case_statuses_are_counted_again_on_reading() -> None:
     }
 
 
-@pytest.mark.parametrize("text", ['{"format": 2}', '{"eval_name": "x"}', "[]", '"1"'])
+@pytest.mark.parametrize(
+    "text", ['{"format": 2}', '{"format": true}', '{"eval_name": "x"}', "[]", '"1"']
+)
 def test_text_of_another_format_is_refused(text: str) -> None:
     with pytest.raises(ValueError, match="format 1"):
         read_report_from_json(text)
+
+
+def read_with_a_calculation(number: float) -> ReadReport:
+    """A read of one case whose metric has a calculation that gives the number."""
+
+    def calculate(complete_observations: Sequence[Observation]) -> Estimate:
+        return Estimate(number, lower_bound=number / 2)
+
+    evaluation = Eval(
+        name="a calculation",
+        cases=(Case("right", input=None),),
+        runs=1,
+        responses=(ResponseSpec("answer", finding_of),),
+        process_completed=lambda returned: True,
+        metrics=(
+            Metric(
+                name="a number that is not a mean",
+                plan_observations=one_observation_per_case_per_run(["answer"]),
+                calculate=calculate,
+                completeness_floor=0.0,
+            ),
+        ),
+    )
+    return run_read(evaluation, answer_of, SETTINGS)
+
+
+def test_a_read_of_a_metric_with_a_calculation_reads_back_as_it_was_saved() -> None:
+    report = read_with_a_calculation(0.75)
+    metric = report.metric_reports[0]
+    assert (metric.number, metric.lower_bound, metric.scores) == (0.75, 0.375, {})
+
+    assert read_report_from_json(read_report_to_json(report)) == report
+
+
+def test_a_report_with_a_number_that_is_not_finite_is_refused() -> None:
+    with pytest.raises(ValueError, match="JSON"):
+        read_report_to_json(read_with_a_calculation(float("inf")))
+
+
+# Written by hand, and not by `read_report_to_json`: a change to the layout that keeps
+# the format number would leave text like this unreadable, and fails this test.
+TEXT_OF_FORMAT_1 = """
+{
+  "format": 1,
+  "eval_name": "by hand",
+  "responses": [
+    {"run": 1, "case_id": "a", "name": "answer", "state": "Errored",
+     "value": null, "kind": "refused"}
+  ],
+  "case_statuses": [{"run": 1, "case_id": "a", "status": "Completed"}],
+  "metric_reports": [
+    {"metric_name": "made-up", "outcome": "Ineligible", "number": null,
+     "lower_bound": null, "against_target": null, "scores": {},
+     "score_reasons": {}, "cases_of_scores": {}, "completeness": 0.0,
+     "completeness_floor": 0.5,
+     "planned_count": 1, "complete_count": 0,
+     "complete_with_none_succeeded_count": 0,
+     "degraded": {"count": 1, "share": 1.0},
+     "absent": {"count": 0, "share": 0.0},
+     "response_failures": {"Errored": 1, "Malformed": 0, "Not returned": 0,
+                           "Not reached": 0},
+     "response_failure_kinds": [{"state": "Errored", "kind": "refused", "count": 1}]}
+  ]
+}
+"""
+
+
+def test_text_of_format_1_written_by_hand_is_read() -> None:
+    report = read_report_from_json(TEXT_OF_FORMAT_1)
+
+    address = ResponseAddress(1, "a", "answer")
+    assert report.responses[address].kind == "refused"
+    assert report.case_statuses == {(1, "a"): CaseStatus.COMPLETED}
+    metric = report.metric_reports[0]
+    assert (metric.outcome, metric.degraded.share) == (Outcome.INELIGIBLE, 1.0)
+    assert metric.response_failure_kinds == {(ResponseState.ERRORED, "refused"): 1}

@@ -25,6 +25,7 @@ entailment model, whose packages are in an optional dependency group.
 | `eval_harness/run_read.py` | The one entry point |
 | `eval_harness/render_read_report.py` | A read report as text |
 | `eval_harness/save_read_report.py` | A read report as JSON text, and the read report that such text holds |
+| `eval_harness/compare_reads.py` | Two reads of one eval compared: for each metric, the observations whose score changed, and McNemar's test on them |
 | `example/recorded_agent_outputs.json` | Eight made-up tasks for an agent, each with the tool calls and the answer expected of it and the output recorded for it |
 | `example/recorded_agent.py` | The tasks, their cases, and the system under test, which returns the output recorded for a case |
 | `example/tool_call_accuracy_eval.py` | The eval of the agent's tool calls, with a metric over all the tasks and one for each tool |
@@ -328,6 +329,7 @@ class MetricReport:
     against_target: str | None  # the bar's words; only when Evaluable with a bar
     scores: Mapping[str, float]  # by observation id; only when Evaluable with a scorer
     score_reasons: Mapping[str, str]  # by observation id; where the scorer gave one
+    cases_of_scores: Mapping[str, tuple[str, ...]]  # by observation id; its case ids
     completeness: float
     completeness_floor: float
     planned_count: int
@@ -383,6 +385,28 @@ def read_report_to_json(report: ReadReport) -> str: ...
 
 
 def read_report_from_json(text: str) -> ReadReport: ...
+
+
+class MetricComparison:
+    metric_name: str
+    paired_count: int  # the observations with a score in both reads
+    mean_difference: float | None  # the candidate's score less the baseline's
+    fail_to_pass: tuple[str, ...]  # observation ids; a score of 0, then of 1
+    pass_to_fail: tuple[str, ...]
+    p_value: float | None  # of McNemar's exact test; none when it does not apply
+    only_in_baseline: tuple[str, ...]  # observation ids with a score in one read
+    only_in_candidate: tuple[str, ...]
+
+
+class ReadComparison:
+    eval_name: str
+    metrics: tuple[MetricComparison, ...]
+
+
+def compare_reads(baseline: ReadReport, candidate: ReadReport) -> ReadComparison: ...
+
+
+def p_value_of_changes(fail_to_pass: int, pass_to_fail: int) -> float: ...
 ```
 
 ## How a read proceeds
@@ -608,8 +632,9 @@ Scores
     Complete observation by its id, and `number` is their mean. A scorer that returns
     true or false gives 1 or 0. A scorer that returns a `Score` with a reason has
     the reason kept in `score_reasons` by the same id, and the text report prints it
-    after the score. `scores` is empty for a metric with a calculation, and
-    for a metric that is not Evaluable.
+    after the score. `cases_of_scores` holds, by the same id, the ids of the cases
+    the observation gathers, in order. `scores` and `cases_of_scores` are empty for
+    a metric with a calculation, and for a metric that is not Evaluable.
 31. For an Evaluable metric with a scorer and Complete observations of two or more
     units, `lower_bound` is the lower end of the 95% interval of the mean: `number`
     less 1.96 standard errors, by the normal approximation. The unit of the standard
@@ -652,8 +677,36 @@ A saved read
     measurement rules, such as "Not returned". `response_failure_kinds` is a list
     with the state, the kind and the count of each entry, because a JSON key is text.
     `case_status_counts` is not saved, and is counted again on reading. A response's
-    value is saved as it is, so it must be a JSON value that reads back equal: a
-    tuple, a key that is not text, a number that is not finite and an object of a
-    class are refused with a `ValueError` that names the response. An eval's reader
-    is the place to turn a value into a JSON value. Text whose `format` is not 1 is
-    refused. Writing the text to a file, and reading it from one, is the caller's.
+    value is saved as it is, so it must be a JSON value that reads back as it is:
+    none, true or false, a finite number, text, a list of such values, or a dict of
+    them with text keys, each of exactly that type. A tuple, a key that is not text,
+    a number that is not finite, a member of an enum, a list or a dict that holds
+    itself and any other object are refused with a `ValueError` that names the
+    response. An eval's reader is the
+    place to turn a value into a JSON value. A metric's number, lower bound and
+    scores must be finite, and a report with one that is not is refused with a
+    `ValueError`. Text whose `format` is not the number 1 is refused, true included.
+    Writing the text to a file, and reading it from one, is the caller's.
+
+A comparison of two reads
+
+35. `compare_reads` takes a baseline read and a candidate read of the same eval and
+    gives one `MetricComparison` for each metric, in the baseline's order. Reads
+    whose eval names differ, or whose metrics do not have the same names, are
+    refused with a `ValueError`. A pair is an observation with a score in both
+    reads, found by its id. An observation with a score in one read only is listed
+    in `only_in_baseline` or `only_in_candidate` and is not a pair. A pair whose
+    observation gathers other cases in the second read is refused.
+    `mean_difference` is the mean over the pairs of the candidate's score less the
+    baseline's, and none with no pair. When every paired score is 0 or 1,
+    `fail_to_pass` and `pass_to_fail` hold the ids of the pairs whose score changed
+    each way. Otherwise both are empty.
+36. `p_value` is the two-sided p-value of McNemar's exact test on the two counts of
+    changed pairs: the probability, when a changed pair is as likely to have gone
+    one way as the other, of a split at least as uneven. It is twice the sum of the
+    binomial probabilities up to the smaller count, and 1 at most. It is 1 when no
+    pair changed. It is none when a paired score is not 0 or 1, when there is no
+    pair, and when two pairs share a case, because the test takes the pairs as
+    independent. With `one_observation_per_case_per_run` and more than one run, the
+    runs of one case share the case. `p_value_of_changes` gives the same number
+    from the two counts.

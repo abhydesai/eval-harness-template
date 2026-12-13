@@ -35,6 +35,8 @@ any other program. Nothing in the project belongs to one kind of system or one d
   one unit in it.
 - **A saved read.** A read's report is given as JSON text and read back from it, with
   every response, score and count.
+- **A comparison of two reads.** For each metric, the observations that went from fail
+  to pass and from pass to fail between two reads, and McNemar's test on them.
 - **A number only when the data allows it.** Each metric has a completeness floor. The
   report says whether the metric gets a number and how the number stands against its
   target.
@@ -42,7 +44,7 @@ any other program. Nothing in the project belongs to one kind of system or one d
   and one of its answers, which run with no network and no key.
 
 The system under test is a function the evaluation's author writes; no real system is
-called. It does not run calls in parallel or compare a read with a stored baseline. The
+called. It does not run calls in parallel or fail a build on a regression. The
 full list of what is left out is in the
 ["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
 
@@ -284,7 +286,26 @@ saved = read_report_from_json(Path("read.json").read_text(encoding="utf-8"))
 The text holds every response with its state and its value, every case's status, and
 every field of each metric's report. A response's value must be a JSON value, as the
 example's are, and a reader can turn one into that. A value that is not one is refused
-with an error that names the response.
+with an error that names the response. A metric's number and scores must be finite.
+
+### Compare two reads
+
+`compare_reads`, in `eval_harness/compare_reads.py`, takes two reads of the same
+evaluation, such as a saved read of the system before a change and a read after it:
+
+```python
+from eval_harness.compare_reads import compare_reads
+
+comparison = compare_reads(baseline=saved, candidate=report)
+for metric in comparison.metrics:
+    print(metric.metric_name, metric.fail_to_pass, metric.pass_to_fail, metric.p_value)
+```
+
+For each metric it pairs the observations that have a score in both reads, by their
+ids. It gives the pairs that went from fail to pass and from pass to fail, the mean
+difference of the scores, and the p-value of McNemar's exact test on the two counts of
+changed pairs. There is no p-value when a score is not 0 or 1, or when two pairs share
+a case, as the runs of one case do.
 
 ## Swap points
 
@@ -300,8 +321,8 @@ template is likely to replace.
 | The check of an answer, in the example | An entailment model |
 
 `docs/spec/harness.md` says what a replacement of each must hold. What the template
-leaves out, such as a stored baseline and calls in parallel, is listed with where each
-would attach in the
+leaves out, such as a check that fails on a regression and calls in parallel, is listed
+with where each would attach in the
 ["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
 
 ## At scale
