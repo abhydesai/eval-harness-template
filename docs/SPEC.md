@@ -66,13 +66,15 @@ Update this section in the change that builds or removes a part.
 
 Seven terms are used below, and `docs/spec/measurement-rules.md` defines all of them. An
 eval is a set of metrics with the cases and the runs they use. A case is one test case:
-one input. A run is one pass over the cases. A read is one execution of an eval: all its
-runs. A response is one named output of the system for one case in one run. An
-observation is the set of responses a metric gathers into one unit of its number. A
-metric is one number computed from observations.
+one input, with what is expected back for it when the eval has that. A run is one pass
+over the cases. A read is one execution of an eval: all its runs. A response is one
+named output of the system for one case in one run. An observation is the set of
+responses a metric gathers into one unit of its number. A metric is one number computed
+from observations.
 
 The system under test runs its own process. The harness does not run the system's steps
-and does not know their workflow. It sends a case in, and reads what came back.
+and does not know their workflow. It sends a case in, and reads what came back. What a
+case expects is taken off before the case is sent, and is given to the scorer.
 
 `run_read` takes an eval, a system under test and the read's settings, and follows this
 path:
@@ -104,6 +106,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | Feature | Kind |
 |---|---|
 | An eval as frozen Python data: cases, runs, responses and metrics | Core |
+| What a case expects, held on the case, kept from the system under test and given to the scorer on each observation | Core |
 | A check of the eval before any call, with the planned observations fixed | Core |
 | One call per case per run, with the read's time-out and retries | Core |
 | A reader per response, and the six response states given by the harness | Core |

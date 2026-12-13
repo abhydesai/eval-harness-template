@@ -28,6 +28,15 @@ def test_a_call_that_returns_gives_what_the_system_returned_for_that_case() -> N
     assert result == Returned({"case": "case-1", "doubled": 6})
 
 
+def test_the_system_is_given_the_case_without_what_is_expected_of_it() -> None:
+    given: list[Case] = []
+    case = Case("case-1", input=3, expected=6)
+
+    call_with_time_out(given.append, case, LONG_TIME_OUT_SECONDS)
+
+    assert given == [Case("case-1", input=3, expected=None)]
+
+
 def test_a_call_that_returns_nothing_has_still_returned() -> None:
     assert call_with_time_out(lambda case: None, CASE, LONG_TIME_OUT_SECONDS) == Returned(
         None

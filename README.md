@@ -177,15 +177,15 @@ outcome. `example/tool_call_accuracy_eval.py` is a whole one in one short file.
 
 | Part | What it is |
 |---|---|
-| The cases | The test cases, each a `Case` with an id and an input |
+| The cases | The test cases, each a `Case` with an id, an input and, when the evaluation has one, what is expected back |
 | The runs | How many passes a read makes over the cases |
-| The system under test | A function that takes a case and returns anything the readers can read. It is passed to `run_read` and is not part of the `Eval` |
+| The system under test | A function that takes a case and returns anything the readers can read. The harness takes what is expected off the case first. It is passed to `run_read` and is not part of the `Eval` |
 | The responses | A name for each output the evaluation uses, each with a reader. A reader is given what a call returned and reports one of six things about its response: here, the wrong shape, an error the system reported, left out by the system, started and did not come back, or not here |
 | The check that the process completed | A function that is given what a call returned and says whether the system's process ran to its end. It tells Skipped from Not reached for a response that is not here |
 | The metrics | Each has a name, its planned observations, a scorer, a completeness floor and, if it has a target, a bar |
 
-A scorer is given one Complete observation and returns its score, such as true for a
-pass and false for a fail. The metric's number is the mean of the scores. The harness
+A scorer is given one Complete observation, with what its case expects, and returns its
+score, such as true for a pass and false for a fail. The metric's number is the mean of the scores. The harness
 calls the scorer only when the metric's outcome is Evaluable, and the report keeps the
 score of each observation.
 
@@ -198,18 +198,21 @@ Complete observations and returns an `Estimate`.
 These steps add a metric to the tool call evaluation: the share of tasks in which the
 agent made as many calls as the task expects.
 
-1. In `example/tool_call_accuracy_eval.py`, inside `tool_call_accuracy_eval`, add a
-   scorer beside `calls_match`:
+1. In `example/tool_call_accuracy_eval.py`, add a scorer below `_calls_match`:
 
    ```python
-   def has_the_expected_number_of_calls(complete_observation: Observation) -> float:
+   def _has_the_expected_number_of_calls(complete_observation: Observation) -> float:
        (response,) = complete_observation.responses.values()
-       expected = expected_calls[response.address.case_id]
+       (expected_calls,) = complete_observation.expected.values()
        calls = response.value
-       return isinstance(calls, list) and len(calls) == len(expected)
+       return (
+           isinstance(calls, list)
+           and isinstance(expected_calls, list)
+           and len(calls) == len(expected_calls)
+       )
    ```
 
-2. In the same function, add a metric to the `metrics` tuple of the `Eval`, after the
+2. In `tool_call_accuracy_eval`, add a metric to the `metrics` tuple of the `Eval`, after the
    first one, before the line that adds the tools' metrics, and with a comma after
    it. It has no bar, so its report has no line against a target:
 
@@ -217,7 +220,7 @@ agent made as many calls as the task expects.
    Metric(
        name="tasks with the expected number of calls",
        plan_observations=one_observation_per_case_per_run([TOOL_CALLS]),
-       scorer=has_the_expected_number_of_calls,
+       scorer=_has_the_expected_number_of_calls,
        completeness_floor=0.7,
    )
    ```

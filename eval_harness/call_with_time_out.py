@@ -1,6 +1,6 @@
 """One call to the system under test, under the time-out, and what it can give back."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from queue import Empty, SimpleQueue
 from threading import Thread
 
@@ -41,6 +41,9 @@ def call_with_time_out(
 ) -> CallResult:
     """Send one case to the system, and wait for it no longer than the time-out.
 
+    The system is given the case's id and input only: `expected` is taken off first,
+    so that no system can read what the eval expects of it.
+
     Nothing the system does makes this raise. An error of the system is a result of the
     call, `Raised`, and so is a call that takes too long, `TimedOut`.
 
@@ -48,10 +51,11 @@ def call_with_time_out(
     Every error is the one result `Raised`, with its type and text kept in the message.
     """
     results: SimpleQueue[CallResult] = SimpleQueue()
+    case_as_sent = replace(case, expected=None)
 
     def send() -> None:
         try:
-            results.put(Returned(system(case)))
+            results.put(Returned(system(case_as_sent)))
         # Deliberately broad, and the only place where the harness catches every error.
         # An error of the system, of any type, is a result of the call and not an error
         # of the read: rule 6 of docs/spec/harness.md gives Errored to every response.

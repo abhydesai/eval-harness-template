@@ -3,6 +3,7 @@
 from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
+from statistics import mean
 from types import MappingProxyType
 
 from eval_harness.eval_definition import Bar, Compared, Direction, Estimate, Metric
@@ -115,7 +116,9 @@ def _estimate(
 ) -> Estimate:
     """Give the mean of the scores, or what the metric's calculation returns."""
     if metric.scorer is not None:
-        return Estimate(sum(scores.values()) / len(scores))
+        # `mean` adds the scores exactly and rounds once, so three scores of 0.1 give
+        # 0.1. A sum divided by the count gives a number just above it.
+        return Estimate(mean(scores.values()))
     if metric.calculate is None:
         # `plan_read` refuses such a metric, so this is reached only without a plan.
         raise ValueError(f"{metric.name!r} has neither a scorer nor a calculation")

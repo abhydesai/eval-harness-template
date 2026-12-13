@@ -1,7 +1,7 @@
 """The example's tasks, the agent's recorded outputs, and the system that replays them."""
 
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -39,9 +39,16 @@ def load_agent_tasks(records_file: Path = RECORDS_FILE) -> tuple[AgentTask, ...]
     )
 
 
-def cases_of(tasks: Sequence[AgentTask]) -> tuple[Case, ...]:
-    """Give one case per task: the task's id, and its question as the input."""
-    return tuple(Case(task.id, input=task.question) for task in tasks)
+def cases_of(
+    tasks: Sequence[AgentTask], expected_of: Callable[[AgentTask], object]
+) -> tuple[Case, ...]:
+    """Give one case per task: its id, its question as the input, and what is expected.
+
+    Each eval says which part of a task it expects: the tool calls, or the answer.
+    """
+    return tuple(
+        Case(task.id, input=task.question, expected=expected_of(task)) for task in tasks
+    )
 
 
 def replay_recorded_outputs(tasks: Sequence[AgentTask]) -> SystemUnderTest:

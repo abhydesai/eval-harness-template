@@ -86,7 +86,7 @@ def response(name: str, state: ResponseState) -> Response:
 def assemble_one(*responses: Response) -> Observation:
     by_address = {r.address: r for r in responses}
     planned = [PlannedObservation("only", frozenset(by_address))]
-    (observation,) = assemble_observations(planned, by_address)
+    (observation,) = assemble_observations(planned, by_address, {"case-1": None})
     return observation
 
 
@@ -111,13 +111,32 @@ def test_assembly_gathers_only_the_planned_responses_and_leaves_them_unchanged()
     responses = {gathered.address: gathered, other.address: other}
     planned = [PlannedObservation("first run", frozenset({gathered.address}))]
 
-    (observation,) = assemble_observations(planned, responses)
+    (observation,) = assemble_observations(planned, responses, {"case-1": None})
 
     assert dict(observation.responses) == {gathered.address: gathered}
     assert observation.responses[gathered.address] is gathered
     assert responses == {gathered.address: gathered, other.address: other}
 
 
+def test_an_observation_holds_what_is_expected_of_the_cases_it_gathers_and_no_other() -> (
+    None
+):
+    first = Response(ResponseAddress(1, "case-1", "a"), SUCCEEDED)
+    second = Response(ResponseAddress(1, "case-2", "a"), SUCCEEDED)
+    responses = {first.address: first, second.address: second}
+    planned = [
+        PlannedObservation("first case", frozenset({first.address})),
+        PlannedObservation("both cases", frozenset(responses)),
+    ]
+    expected = {"case-1": "one", "case-2": None, "case-3": "never gathered"}
+
+    of_one, of_both = assemble_observations(planned, responses, expected)
+
+    assert of_one.expected == {"case-1": "one"}
+    assert of_both.expected == {"case-1": "one", "case-2": None}
+
+
 def test_the_responses_of_an_assembled_observation_cannot_be_replaced() -> None:
     observation = assemble_one(response("a", SUCCEEDED))
     assert not isinstance(observation.responses, MutableMapping)
+    assert not isinstance(observation.expected, MutableMapping)

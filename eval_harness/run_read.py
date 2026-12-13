@@ -34,17 +34,19 @@ def run_read(
     """Run one read of the eval on the system, and report each of its metrics.
 
     An error raised by the eval's own code is not caught here or below: a reader,
-    `process_completed`, `plan_observations`, a calculation or a criterion that raises
+    `process_completed`, `plan_observations`, a scorer, a calculation or a criterion
+    that raises
     ends the read with that error. Only the errors of the system under test become
     states, in `call_with_time_out`.
     """
     plan = plan_read(evaluation, settings)
     collected = collect_responses(plan, system, should_stop)
+    expected = {case.id: case.expected for case in evaluation.cases}
     metric_reports = tuple(
         report_metric(
             metric,
             assemble_observations(
-                plan.planned_observations[metric.name], collected.responses
+                plan.planned_observations[metric.name], collected.responses, expected
             ),
         )
         for metric in evaluation.metrics

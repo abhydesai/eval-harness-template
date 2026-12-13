@@ -69,9 +69,11 @@ class Response:
 
 @dataclass(frozen=True)
 class Observation:
-    """The responses a metric gathers into one unit of its calculation, with a state."""
+    """The responses a metric gathers into one unit of its number, with a state."""
 
     id: str
     state: ObservationState
     responses: Mapping[ResponseAddress, Response]
     failure_states: frozenset[ResponseState]  # not empty only when Degraded
+    # What each case expects, by case id, for the cases whose responses it gathers
+    expected: Mapping[str, object]

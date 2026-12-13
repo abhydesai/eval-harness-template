@@ -5,8 +5,8 @@ from dataclasses import dataclass
 
 from eval_harness.eval_definition import Case
 
-# It takes one case and returns whatever the eval's readers can read. It may raise, and
-# it may take longer than the time-out.
+# It takes one case, without its `expected`, and returns whatever the eval's readers can
+# read. It may raise, and it may take longer than the time-out.
 SystemUnderTest = Callable[[Case], object]
 
 # It returns true once the read is to stop. The harness does not ask it again after that.
