@@ -33,6 +33,8 @@ class MetricReport:
     number: float | None  # only when Evaluable
     lower_bound: float | None  # only when Evaluable and the calculation gave one
     against_target: str | None  # the bar's words; only when Evaluable with a bar
+    # By observation id, for each Complete observation; only when Evaluable with a scorer
+    scores: Mapping[str, float]
     completeness: float
     completeness_floor: float
     planned_count: int
@@ -60,8 +62,14 @@ def report_metric(metric: Metric, observations: Sequence[Observation]) -> Metric
     number: float | None = None
     lower_bound: float | None = None
     against_target: str | None = None
+    scores: dict[str, float] = {}
     if outcome is Outcome.EVALUABLE:
-        estimate = metric.calculate(complete)
+        if metric.scorer is not None:
+            scores = {
+                observation.id: float(metric.scorer(observation))
+                for observation in complete
+            }
+        estimate = _estimate(metric, complete, scores)
         number, lower_bound = estimate.number, estimate.lower_bound
         if metric.bar is not None:
             against_target = _words_against_target(metric.name, metric.bar, estimate)
@@ -72,6 +80,8 @@ def report_metric(metric: Metric, observations: Sequence[Observation]) -> Metric
         number=number,
         lower_bound=lower_bound,
         against_target=against_target,
+        # Read-only, so that the scores stay those of the read.
+        scores=MappingProxyType(scores),
         completeness=completeness,
         completeness_floor=metric.completeness_floor,
         planned_count=len(observations),
@@ -100,6 +110,18 @@ def _outcome(
     return Outcome.EVALUABLE
 
 
+def _estimate(
+    metric: Metric, complete: Sequence[Observation], scores: Mapping[str, float]
+) -> Estimate:
+    """Give the mean of the scores, or what the metric's calculation returns."""
+    if metric.scorer is not None:
+        return Estimate(sum(scores.values()) / len(scores))
+    if metric.calculate is None:
+        # `plan_read` refuses such a metric, so this is reached only without a plan.
+        raise ValueError(f"{metric.name!r} has neither a scorer nor a calculation")
+    return metric.calculate(complete)
+
+
 def _words_against_target(metric_name: str, bar: Bar, estimate: Estimate) -> str:
     """Give the bar's words for how the compared value stands to the target."""
     on_the_number = bar.compared is Compared.NUMBER
@@ -109,7 +131,7 @@ def _words_against_target(metric_name: str, bar: Bar, estimate: Estimate) -> str
         # calculation do not fit each other.
         raise ValueError(
             f"the bar of {metric_name!r} compares the lower bound, "
-            "and its calculation gave no lower bound"
+            "and the metric gave no lower bound"
         )
     # A value equal to the target meets the bar, in both directions.
     if bar.direction is Direction.AT_OR_ABOVE:

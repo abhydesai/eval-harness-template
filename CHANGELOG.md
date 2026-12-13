@@ -8,6 +8,12 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- A metric takes a scorer: `Metric.scorer`, a function that grades one Complete
+  observation. The number is the mean of the scores, and `MetricReport.scores` and the
+  text report give the score of each observation. `calculate` stays for a number that
+  is not a mean of scores, and a metric has one of the two. `Metric`'s fields are in a
+  new order, with `completeness_floor` before `scorer` and `calculate`. The example's
+  three metrics use scorers.
 - A seed is renamed a case, short for test case. `Seed` is `Case` and its `payload` is
   `input`. Every name built on "seed" follows: `Eval.cases`, `case_id`, `CaseStatus`,
   `case_statuses`, `case_status_counts`, `one_observation_per_case_per_run`, and

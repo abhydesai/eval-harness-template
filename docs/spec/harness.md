@@ -141,6 +141,8 @@ class Estimate:
 
 Calculate = Callable[[Sequence[Observation]], Estimate]  # Complete observations only
 
+Scorer = Callable[[Observation], float]  # one Complete observation, and its score
+
 
 class Criterion:
     description: str
@@ -169,8 +171,9 @@ class Bar:
 class Metric:
     name: str
     plan_observations: PlanObservations
-    calculate: Calculate
     completeness_floor: float  # from 0.0 to 1.0
+    scorer: Scorer | None = None  # a metric has a scorer or a calculation
+    calculate: Calculate | None = None
     bar: Bar | None = None
 
 
@@ -310,6 +313,7 @@ class MetricReport:
     number: float | None  # only when Evaluable
     lower_bound: float | None  # only when Evaluable and the calculation gave one
     against_target: str | None  # the bar's words; only when Evaluable with a bar
+    scores: Mapping[str, float]  # by observation id; only when Evaluable with a scorer
     completeness: float
     completeness_floor: float
     planned_count: int
@@ -370,7 +374,9 @@ def render_read_report(report: ReadReport) -> str: ...
    `should_stop` again. If the read has not stopped, the call is sent again from step
    4. The last attempt's responses and case status are kept.
 8. After the last case of the last run, `assemble_observations` builds each metric's
-   observations, and `report_metric` reports each metric.
+   observations, and `report_metric` reports each metric. For an Evaluable metric it
+   calls the metric's scorer once for each Complete observation and takes the mean of
+   the scores as the number, or it calls the metric's calculation once.
 
 ## The example
 
@@ -391,7 +397,8 @@ the one metric of the second eval, and the metric over all the tasks of the firs
 | Response | `tool_calls` | `final_answer` |
 | Reader | A list of calls, each a tool's name with parameters, is here, and so for an empty list. A call in another shape is the wrong shape. A call that holds an error is a reported error | Text is here. No answer is not here. Anything else, an empty text included, is the wrong shape |
 | Planned observations | One per task, gathering `tool_calls` | One per task, gathering `final_answer` |
-| Number | The share of Complete observations whose calls are the expected ones: the same tools in the same order with the same parameters | The share of Complete observations whose answer is right. A Skipped answer is right when the task expects no answer |
+| Scorer | 1 when the calls are the expected ones, the same tools in the same order with the same parameters, and 0 when they are not | 1 when the answer is right and 0 when it is not. A Skipped answer is right when the task expects no answer |
+| Number | The mean of the scores: the share of Complete observations whose calls match | The mean of the scores: the share of Complete observations whose answer is right |
 | Floor | 0.7 | 0.8 |
 | Bar | At or above 0.8, on the number, with at least 5 Complete observations | At or above 0.8, on the number, with at least 5 Complete observations |
 
@@ -516,9 +523,9 @@ Outcomes
     observation, the outcome is Not qualified
     when any criterion is not met by the Complete observations.
 19. Otherwise the outcome is Evaluable. A metric with no bar is never Not qualified.
-20. `calculate` and every criterion are given only Complete observations. `calculate`
-    is not called unless the outcome is Evaluable, and no criterion is called when the
-    outcome is Ineligible.
+20. `calculate`, `scorer` and every criterion are given only Complete observations.
+    Neither `calculate` nor `scorer` is called unless the outcome is Evaluable, and no
+    criterion is called when the outcome is Ineligible.
 
 The report
 
@@ -528,7 +535,7 @@ The report
     as the direction says, and `words_when_not_met` otherwise. Both directions are
     tested with the compared value equal to the target, which meets the bar.
 23. A bar that compares the lower bound, with a calculation that returns no lower
-    bound, ends the read with an error.
+    bound or with a scorer, ends the read with an error.
 24. `degraded` and `absent` hold the count, and the count divided by the planned
     observations. The Complete, Degraded and Absent counts add up to `planned_count`.
     `complete_with_none_succeeded_count` is the number of Complete observations in
@@ -540,8 +547,8 @@ The report
 
 The whole
 
-26. An error raised by a reader, `process_completed`, `plan_observations`, `calculate` or a criterion is not
-    caught. The read ends with it.
+26. An error raised by a reader, `process_completed`, `plan_observations`, `scorer`,
+    `calculate` or a criterion is not caught. The read ends with it.
 27. No module of `eval_harness` imports `example`, and `pyproject.toml` lists no
     package the harness needs at run time. The packages of the example's entailment
     model are in a dependency group that only the example's own read installs.
@@ -550,3 +557,11 @@ The whole
     counts written in the test.
 29. `case_status_counts` holds, over all runs, the number of cases in each of the three
     statuses, and the three add up to the cases times the runs.
+
+Scores
+
+30. A metric with a scorer and a calculation, or with neither, is refused before any
+    call. For an Evaluable metric with a scorer, `scores` holds the score of each
+    Complete observation by its id, and `number` is their mean. A scorer that returns
+    true or false gives 1 or 0. `scores` is empty for a metric with a calculation, and
+    for a metric that is not Evaluable.

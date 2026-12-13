@@ -101,6 +101,12 @@ def test_the_tool_call_read_gives_the_counts_worked_out_by_hand() -> None:
     kinds = metric.response_failure_kinds
     assert {state for state, _kind in kinds} == {ERRORED, MALFORMED}
     assert list(kinds.values()) == [1, 1]
+    # The scores name the two tasks whose calls do not match.
+    assert len(metric.scores) == 6
+    assert {id for id, score in metric.scores.items() if score == 0.0} == {
+        "train-fare-in-dollars, run 1",
+        "two-hundred-euros-in-pounds, run 1",
+    }
     assert_seven_cases_completed(report)
 
 

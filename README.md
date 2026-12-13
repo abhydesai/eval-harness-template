@@ -27,6 +27,8 @@ any other program. Nothing in the project belongs to one kind of system or one d
   stopped early.
 - **A state for every response.** Each response the evaluation names ends in one of six
   states, so a response that failed or was never reached is counted, not left out.
+- **A scorer per metric.** A scorer grades one observation, and the metric's number is
+  the mean of the scores. The report keeps each score, so it shows which cases failed.
 - **A number only when the data allows it.** Each metric has a completeness floor. The
   report says whether the metric gets a number and how the number stands against its
   target.
@@ -106,6 +108,13 @@ Metric: tool calls that match
   Response failures: Errored 1, Malformed 1, Not returned 0, Not reached 0
     Errored, a tool reported an error: 1
     Malformed, a call is not a tool name with parameters: 1
+  Score of each Complete observation:
+    weather-in-lisbon, run 1: 1.000
+    weather-on-the-day-of-the-team-lunch, run 1: 1.000
+    train-fare-in-dollars, run 1: 0.000
+    two-hundred-euros-in-pounds, run 1: 0.000
+    days-in-two-weeks, run 1: 1.000
+    book-a-flight-to-madrid, run 1: 1.000
 
 Metric: calls to get_weather that match
   Outcome: Evaluable
@@ -116,6 +125,9 @@ Metric: calls to get_weather that match
   Absent: 0, a share of 0.000 of the planned observations
   Response failures: Errored 1, Malformed 0, Not returned 0, Not reached 0
     Errored, a tool reported an error: 1
+  Score of each Complete observation:
+    weather-in-lisbon, run 1: 1.000
+    weather-on-the-day-of-the-team-lunch, run 1: 1.000
 ```
 
 The first report goes on with a metric for each of the other three tools,
@@ -135,7 +147,18 @@ Metric: final answers that are right
   Degraded: 0, a share of 0.000 of the planned observations
   Absent: 1, a share of 0.125 of the planned observations
   Response failures: Errored 0, Malformed 0, Not returned 0, Not reached 1
+  Score of each Complete observation:
+    weather-in-lisbon, run 1: 1.000
+    weather-on-the-day-of-the-team-lunch, run 1: 1.000
+    train-fare-in-dollars, run 1: 0.000
+    two-hundred-euros-in-pounds, run 1: 1.000
+    days-in-two-weeks, run 1: 1.000
+    book-a-flight-to-madrid, run 1: 1.000
+    date-of-the-dentist-appointment, run 1: 1.000
 ```
+
+The scores show which tasks failed. The tool calls of `two-hundred-euros-in-pounds` do
+not match and its answer is right, and `train-fare-in-dollars` fails in both.
 
 The two evaluations count the same recorded outputs differently. In one task a tool
 reported an error and the agent stopped: its tool calls are Errored, and its answer is
@@ -159,10 +182,16 @@ outcome. `example/tool_call_accuracy_eval.py` is a whole one in one short file.
 | The system under test | A function that takes a case and returns anything the readers can read. It is passed to `run_read` and is not part of the `Eval` |
 | The responses | A name for each output the evaluation uses, each with a reader. A reader is given what a call returned and reports one of six things about its response: here, the wrong shape, an error the system reported, left out by the system, started and did not come back, or not here |
 | The check that the process completed | A function that is given what a call returned and says whether the system's process ran to its end. It tells Skipped from Not reached for a response that is not here |
-| The metrics | Each has a name, its planned observations, a calculation, a completeness floor and, if it has a target, a bar |
+| The metrics | Each has a name, its planned observations, a scorer, a completeness floor and, if it has a target, a bar |
 
-A calculation is given the Complete observations only and returns an `Estimate`. The
-harness calls it only when the metric's outcome is Evaluable.
+A scorer is given one Complete observation and returns its score, such as true for a
+pass and false for a fail. The metric's number is the mean of the scores. The harness
+calls the scorer only when the metric's outcome is Evaluable, and the report keeps the
+score of each observation.
+
+A metric whose number is not a mean of scores, such as one with an interval, has a
+calculation in place of the scorer: `calculate`, a function that is given all the
+Complete observations and returns an `Estimate`.
 
 ### Add a metric to an example evaluation
 
@@ -170,19 +199,14 @@ These steps add a metric to the tool call evaluation: the share of tasks in whic
 agent made as many calls as the task expects.
 
 1. In `example/tool_call_accuracy_eval.py`, inside `tool_call_accuracy_eval`, add a
-   calculation beside `share_whose_calls_match`:
+   scorer beside `calls_match`:
 
    ```python
-   def share_with_the_expected_number_of_calls(
-       complete_observations: Sequence[Observation],
-   ) -> Estimate:
-       same_number = 0
-       for observation in complete_observations:
-           (response,) = observation.responses.values()
-           expected = expected_calls[response.address.case_id]
-           calls = response.value
-           same_number += isinstance(calls, list) and len(calls) == len(expected)
-       return Estimate(same_number / len(complete_observations))
+   def has_the_expected_number_of_calls(complete_observation: Observation) -> float:
+       (response,) = complete_observation.responses.values()
+       expected = expected_calls[response.address.case_id]
+       calls = response.value
+       return isinstance(calls, list) and len(calls) == len(expected)
    ```
 
 2. In the same function, add a metric to the `metrics` tuple of the `Eval`, after the
@@ -193,7 +217,7 @@ agent made as many calls as the task expects.
    Metric(
        name="tasks with the expected number of calls",
        plan_observations=one_observation_per_case_per_run([TOOL_CALLS]),
-       calculate=share_with_the_expected_number_of_calls,
+       scorer=has_the_expected_number_of_calls,
        completeness_floor=0.7,
    )
    ```

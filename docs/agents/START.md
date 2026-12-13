@@ -17,8 +17,8 @@ the answers.
 - The project's name, as it is written in a title, and whether the repo is public or
   private.
 - What each evaluation measures, and for each of its metrics: what one unit of the
-  calculation is, how the number is worked out, the target, and how much of the planned
-  data must be usable before the number counts.
+  number is, how one unit is scored, the target, and how much of the planned data must
+  be usable before the number counts.
 - Where the inputs come from, about how many there are, and how many runs a read makes
   over them.
 - How long one call may take, whether a failed call is sent again, and whether calls
@@ -51,11 +51,12 @@ common differences.
 |---|---|
 | The system is a Python function, or its outputs are already recorded in a file | A function of the type `SystemUnderTest`, or the example's `replay_recorded_outputs` on tasks built from the person's file |
 | The system is an HTTP service, a model API or a subprocess | A new function of the type `SystemUnderTest` that makes the call. Its errors and time-outs need no handling: the harness turns them into states |
-| The evaluation measures something else than tool calls or final answers | A new file beside the two example evaluations, with a reader for each response it names and a calculation for each metric |
+| The evaluation measures something else than tool calls or final answers | A new file beside the two example evaluations, with a reader for each response it names and a scorer for each metric |
+| A metric's number is not a mean of scores, for example a number with an interval | A calculation in place of the metric's scorer, a function of the type `Calculate` |
 | A metric's unit is not one input in one run, for example one input across all runs | A new function of the type `PlanObservations` |
 | An output is free text with an expected answer | The example's `answer_is_entailed`, as it is |
-| An output is judged by a model API | A function of the type `AnswerMatches`, or the calculation's own code |
-| Outputs are compared exactly | A calculation that compares them. The entailment model, its module and its dependency group are deleted with the example that uses them |
+| An output is judged by a model API | A function of the type `AnswerMatches`, or the scorer's own code |
+| Outputs are compared exactly | A scorer that compares them. The entailment model, its module and its dependency group are deleted with the example that uses them |
 | The inputs are in a dataset or another file format | Code that builds the cases, as `load_agent_tasks` and `cases_of` do in the example |
 | Calls cost money and a read must stop at a limit | A new function of the type `StopCheck` |
 | Several evaluations read the same call to a live system | A function that saves what each call returned and replays it, so the system is called once per input |
