@@ -239,12 +239,16 @@ def test_the_number_and_the_words_of_the_bar_are_set_only_when_evaluable(
     assert report.outcome is outcome
     reported = (report.number, report.lower_bound, report.against_target)
     assert reported == ((0.7, 0.6, "meets it") if outcome is EVALUABLE else (None,) * 3)
+    # The bar is there whatever the outcome, and met or not only with a number.
+    assert report.has_bar
+    assert report.bar_met is (True if outcome is EVALUABLE else None)
 
 
 def test_an_evaluable_metric_with_no_bar_has_a_number_and_no_words() -> None:
     report = report_metric(metric_with(), observations_with(A_COMPLETE))
 
     assert (report.number, report.lower_bound, report.against_target) == (0.5, None, None)
+    assert (report.has_bar, report.bar_met) == (False, None)
 
 
 @pytest.mark.parametrize(
@@ -267,6 +271,7 @@ def test_the_bar_is_met_when_the_number_stands_to_the_target_as_the_direction_sa
     report = report_metric(metric, observations_with(A_COMPLETE))
 
     assert report.against_target == words
+    assert report.bar_met is (words == "meets it")
 
 
 @pytest.mark.parametrize(

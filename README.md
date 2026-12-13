@@ -326,6 +326,9 @@ difference of the scores, and the p-value of McNemar's exact test on the two cou
 changed pairs. There is no p-value when a score is not 0 or 1, or when two pairs share
 a case, as the runs of one case do.
 
+A baseline saved before `MetricReport` gained a field lacks that field, and is refused
+with an error that names it. Run the read of the unchanged system again and save it.
+
 The test covers the pairs only. A case that passed in the baseline and has no score in
 the candidate, because its call failed, is not a change from pass to fail. It is listed
 as scored in the baseline only, and it lowers the candidate's completeness.

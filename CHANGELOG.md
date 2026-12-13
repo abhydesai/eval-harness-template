@@ -13,7 +13,8 @@ the same day adds a number, as in `2026-12-04.1`.
   baseline read with a p-value below the level. `MetricReport` has two new fields,
   `has_bar` and `bar_met`, which a saved read holds too. `python -m example` now
   prints a gate line and ends with exit code 1, because the example's tool calls miss
-  their target.
+  their target. A read saved before a field was added to `MetricReport` is refused
+  with an error that names the field, and has to be saved again.
 - Two reads of one eval can be compared: `compare_reads` gives, for each metric, the
   observations whose score went from fail to pass and from pass to fail, the mean
   difference, and the p-value of McNemar's exact test. `MetricReport` has a new field,

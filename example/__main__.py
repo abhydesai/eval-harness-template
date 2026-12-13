@@ -10,7 +10,10 @@ from eval_harness.render_read_report import render_read_report
 from eval_harness.run_read import run_read
 from eval_harness.swap_points import ReadSettings
 from example.answer_is_entailed import answer_is_entailed, load_entailment_model
-from example.end_result_correctness_eval import end_result_correctness_eval
+from example.end_result_correctness_eval import (
+    AnswerMatches,
+    end_result_correctness_eval,
+)
 from example.recorded_agent import load_agent_tasks, replay_recorded_outputs
 from example.tool_call_accuracy_eval import tool_call_accuracy_eval
 
@@ -18,10 +21,15 @@ from example.tool_call_accuracy_eval import tool_call_accuracy_eval
 SETTINGS = ReadSettings(time_out_seconds=5.0, retries=0)
 
 
-def main() -> None:
-    """Run the two evals on the recorded outputs, print both reports, and gate them."""
+def main(answer_matches: AnswerMatches | None = None) -> None:
+    """Run the two evals on the recorded outputs, print both reports, and gate them.
+
+    The check of an answer is the entailment model unless another is given, as the
+    tests give one that needs no model.
+    """
     tasks = load_agent_tasks()
-    answer_matches = answer_is_entailed(load_entailment_model())
+    if answer_matches is None:
+        answer_matches = answer_is_entailed(load_entailment_model())
     evals = (
         tool_call_accuracy_eval(tasks),
         end_result_correctness_eval(tasks, answer_matches),

@@ -12,6 +12,7 @@ from eval_harness.eval_definition import (
     Here,
     Metric,
     ResponseSpec,
+    at_least_complete_observations,
     one_observation_per_case_per_run,
 )
 from eval_harness.gate_read import gate_comparison, gate_read
@@ -35,7 +36,10 @@ def at_or_above(target: float) -> Bar:
 
 
 def read_of(
-    answers: dict[str, object], target: float | None = 0.5, floor: float = 0.0
+    answers: dict[str, object],
+    target: float | None = 0.5,
+    floor: float = 0.0,
+    bar: Bar | None = None,
 ) -> ReadReport:
     """A read of a made-up system that gives each case its answer, or raises it."""
 
@@ -57,7 +61,7 @@ def read_of(
                 plan_observations=one_observation_per_case_per_run(["answer"]),
                 scorer=said_yes,
                 completeness_floor=floor,
-                bar=None if target is None else at_or_above(target),
+                bar=bar or (None if target is None else at_or_above(target)),
             ),
         ),
     )
@@ -84,6 +88,33 @@ def test_a_metric_with_a_bar_and_no_number_fails_the_gate() -> None:
     assert result.reasons == (
         "share that say yes: Ineligible, so it has no number to compare with its target",
     )
+
+
+def test_a_metric_whose_bar_has_a_criterion_that_is_not_met_fails_the_gate() -> None:
+    bar = Bar(
+        0.5,
+        Compared.NUMBER,
+        Direction.AT_OR_ABOVE,
+        "meets it",
+        "misses it",
+        criteria=(at_least_complete_observations(5),),
+    )
+
+    result = gate_read(read_of({"a": "yes", "b": "yes"}, bar=bar))
+
+    (reason,) = result.reasons
+    assert reason == (
+        "share that say yes: Not qualified, "
+        "so it has no number to compare with its target"
+    )
+
+
+def test_a_reason_gives_a_small_p_value_with_three_digits_that_count() -> None:
+    # Ten changes one way: 0.00195, which rounds to the level of 0.002 at three places.
+    result = gate_comparison(comparison_with(10, 0, 2 / 1024), level=0.002)
+
+    (reason,) = result.reasons
+    assert reason.endswith("with a p-value of 0.00195, below the level of 0.002")
 
 
 def test_a_metric_with_no_bar_cannot_fail_the_gate() -> None:
@@ -138,7 +169,7 @@ def test_a_failed_comparison_gives_the_counts_and_the_p_value_as_its_reason() ->
     (reason,) = result.reasons
     assert reason == (
         "made-up: 7 went from pass to fail and 1 from fail to pass, "
-        "with a p-value of 0.070"
+        "with a p-value of 0.0703, below the level of 0.1"
     )
 
 
@@ -158,5 +189,5 @@ def test_a_candidate_read_that_fails_six_cases_the_baseline_passed_fails() -> No
     (reason,) = result.reasons
     assert reason == (
         "share that say yes: 6 went from pass to fail and 0 from fail to pass, "
-        "with a p-value of 0.031"
+        "with a p-value of 0.0312, below the level of 0.05"
     )

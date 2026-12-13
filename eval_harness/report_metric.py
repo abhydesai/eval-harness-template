@@ -213,9 +213,11 @@ def _bar_is_met(metric_name: str, bar: Bar, estimate: Estimate) -> bool:
             "and the metric gave no lower bound"
         )
     # A value equal to the target meets the bar, in both directions.
+    # A built-in true or false, whatever kind of number the calculation returned, so
+    # that the report can be saved.
     if bar.direction is Direction.AT_OR_ABOVE:
-        return compared >= bar.target
-    return compared <= bar.target
+        return bool(compared >= bar.target)
+    return bool(compared <= bar.target)
 
 
 def _none_succeeded(complete_observation: Observation) -> bool:

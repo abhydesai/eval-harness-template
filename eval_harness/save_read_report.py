@@ -186,8 +186,8 @@ def _metric_report_from_json(saved: Mapping[str, Any]) -> MetricReport:
         planned_count=saved["planned_count"],
         complete_count=saved["complete_count"],
         complete_with_none_succeeded_count=saved["complete_with_none_succeeded_count"],
-        degraded=CountAndShare(**saved["degraded"]),
-        absent=CountAndShare(**saved["absent"]),
+        degraded=_count_and_share_from_json(saved["degraded"]),
+        absent=_count_and_share_from_json(saved["absent"]),
         response_failures=MappingProxyType(
             {
                 ResponseState(state): count
@@ -205,3 +205,7 @@ def _metric_report_from_json(saved: Mapping[str, Any]) -> MetricReport:
 
 def _count_and_share_to_json(count_and_share: CountAndShare) -> dict[str, Any]:
     return {"count": count_and_share.count, "share": count_and_share.share}
+
+
+def _count_and_share_from_json(saved: Mapping[str, Any]) -> CountAndShare:
+    return CountAndShare(count=saved["count"], share=saved["share"])

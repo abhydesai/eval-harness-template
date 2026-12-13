@@ -301,3 +301,12 @@ def test_text_of_format_1_that_lacks_a_field_is_refused_by_the_field() -> None:
 
     with pytest.raises(ValueError, match="lacks the field 'cases_of_scores'"):
         read_report_from_json(text)
+
+
+def test_text_that_lacks_the_share_of_a_count_is_refused_by_the_field() -> None:
+    whole = '"degraded": {"count": 1, "share": 1.0}'
+    assert whole in TEXT_OF_FORMAT_1
+    text = TEXT_OF_FORMAT_1.replace(whole, '"degraded": {"count": 1}')
+
+    with pytest.raises(ValueError, match="lacks the field 'share'"):
+        read_report_from_json(text)

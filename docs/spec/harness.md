@@ -738,6 +738,7 @@ A gate
     has more pairs in `pass_to_fail` than in `fail_to_pass` and a `p_value` below
     the level, which is 0.05 unless given. A `p_value` equal to the level passes, and
     so does a metric whose `p_value` is none. A level that is not above 0 and below
-    1 is refused. Each reason begins with the metric's name. The example's entry
-    module prints "Gate: pass" or "Gate: fail" with the reasons of both reads after
-    the reports, and ends with exit code 1 on a fail.
+    1 is refused. Each reason begins with the metric's name, and a reason of
+    `gate_comparison` gives the p-value to three digits that count, with the level.
+    The example's entry module prints "Gate: pass" or "Gate: fail" with the reasons
+    of its reads after the reports, and ends with exit code 1 on a fail.
