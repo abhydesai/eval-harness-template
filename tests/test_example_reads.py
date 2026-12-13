@@ -141,6 +141,16 @@ def test_the_tool_call_read_gives_each_tool_the_counts_worked_out_by_hand() -> N
         "calls to find_train_fare that match": (Outcome.EVALUABLE, 1, 1, 1.0, None),
         "calls to convert_currency that match": (Outcome.EVALUABLE, 2, 2, 0.5, None),
     }
+    # A tool's metric keeps the reason too. The other conversion has a call to another
+    # tool that was not needed, which this metric leaves out, so it has no reason.
+    (currency,) = (
+        metric
+        for metric in report.metric_reports
+        if metric.metric_name == "calls to convert_currency that match"
+    )
+    assert currency.score_reasons == {
+        "train-fare-in-dollars, run 1": "a call differs from the expected one"
+    }
 
 
 def test_a_tools_metric_reads_only_its_own_calls_in_the_tasks_that_expect_it() -> None:
@@ -167,6 +177,29 @@ def test_a_tools_metric_reads_only_its_own_calls_in_the_tasks_that_expect_it() -
         "calls to search that match": (2, 0.5),
         "calls to book that match": (1, 1.0),
     }
+
+
+def test_an_agent_that_finished_and_reported_no_tool_calls_made_none() -> None:
+    search = {"tool": "search", "parameters": {"query": "trains"}}
+    finished_with_no_calls = {"final_answer": "an answer", "finished": True}
+    # Five tasks, the number of Complete observations the first metric's bar asks for.
+    expected_of_each: dict[str, tuple[object, ...]] = {
+        f"expects none {number}": () for number in range(1, 5)
+    }
+    expected_of_each["expects one"] = (search,)
+    tasks = tuple(
+        AgentTask(task_id, "a question", expected, None, finished_with_no_calls)
+        for task_id, expected in expected_of_each.items()
+    )
+
+    report = run_read(
+        tool_call_accuracy_eval(tasks), replay_recorded_outputs(tasks), SETTINGS
+    )
+
+    # No call where none is expected is a match, and where one is expected it is not.
+    for metric in report.metric_reports:
+        assert metric.score_reasons == {"expects one, run 1": "0 calls made, 1 expected"}
+    assert report.metric_reports[0].number == 4 / 5
 
 
 def made_up_task(
@@ -212,6 +245,44 @@ def test_the_end_result_read_gives_the_counts_worked_out_by_hand() -> None:
     }
     assert metric.response_failure_kinds == {}
     assert_seven_cases_completed(report)
+
+
+def test_a_missing_answer_and_an_answer_not_expected_are_wrong_with_their_reasons() -> (
+    None
+):
+    def never_asked(expected_answer: str, given_answer: str) -> bool:
+        raise AssertionError("the answers are not compared when one of them is missing")
+
+    # Three tasks that expect no answer and got none make five Complete observations,
+    # the number the bar asks for.
+    answers: dict[str, tuple[str | None, str | None]] = {
+        f"none and none {number}": (None, None) for number in range(1, 4)
+    }
+    answers["expected and missing"] = ("an answer", None)
+    answers["given and not expected"] = (None, "an answer")
+    tasks = tuple(
+        AgentTask(
+            id=task_id,
+            question="a question",
+            expected_tool_calls=(),
+            expected_answer=expected,
+            recorded_output={"tool_calls": [], "final_answer": given, "finished": True},
+        )
+        for task_id, (expected, given) in answers.items()
+    )
+
+    report = run_read(
+        end_result_correctness_eval(tasks, never_asked),
+        replay_recorded_outputs(tasks),
+        SETTINGS,
+    )
+
+    metric = report.metric_reports[0]
+    assert metric.number == 3 / 5
+    assert metric.score_reasons == {
+        "expected and missing, run 1": "no answer where one is expected",
+        "given and not expected, run 1": "an answer where none is expected",
+    }
 
 
 def assert_seven_cases_completed(report: ReadReport) -> None:

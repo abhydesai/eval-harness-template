@@ -411,7 +411,7 @@ the one metric of the second eval, and the metric over all the tasks of the firs
 | Response | `tool_calls` | `final_answer` |
 | Reader | A list of calls, each a tool's name with parameters, is here, and so for an empty list. A call in another shape is the wrong shape. A call that holds an error is a reported error | Text is here. No answer is not here. Anything else, an empty text included, is the wrong shape |
 | Planned observations | One per task, gathering `tool_calls` | One per task, gathering `final_answer` |
-| Scorer | 1 when the calls are the expected ones, the same tools in the same order with the same parameters, and 0 when they are not | 1 when the answer is right and 0 when it is not. A Skipped answer is right when the task expects no answer |
+| Scorer | 1 when the calls are the expected ones, the same tools in the same order with the same parameters, and 0 when they are not. Skipped tool calls count as no call, which is a match when the task expects none | 1 when the answer is right and 0 when it is not. A Skipped answer is right when the task expects no answer |
 | Number | The mean of the scores: the share of Complete observations whose calls match | The mean of the scores: the share of Complete observations whose answer is right |
 | Floor | 0.7 | 0.8 |
 | Bar | At or above 0.8, on the number, with at least 5 Complete observations | At or above 0.8, on the number, with at least 5 Complete observations |

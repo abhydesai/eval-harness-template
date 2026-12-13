@@ -8,6 +8,8 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- In the example's tool call eval, an agent that finished and reported no tool calls
+  made none: a match when the task expects none, where it scored 0 before.
 - A scorer can return a `Score`, which holds the number and the reason for it.
   `MetricReport.score_reasons` keeps the reasons by observation id, and the text
   report prints a reason after its score. The example's scorers say why a task failed.
