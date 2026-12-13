@@ -16,7 +16,8 @@ from eval_harness.measurement_states import (
 from eval_harness.report_metric import CountAndShare, MetricReport
 from eval_harness.run_read import ReadReport, count_case_statuses
 
-# The number of this layout of the text. A change to the layout takes the next number.
+# The number of this layout of the text. A change to the layout takes the next number,
+# once a version of the template holds the layout. No version holds this one yet.
 FORMAT = 1
 
 
@@ -122,6 +123,10 @@ def _metric_report_to_json(report: MetricReport) -> dict[str, Any]:
         "against_target": report.against_target,
         "scores": dict(report.scores),
         "score_reasons": dict(report.score_reasons),
+        "cases_of_scores": {
+            observation_id: list(cases)
+            for observation_id, cases in report.cases_of_scores.items()
+        },
         "completeness": report.completeness,
         "completeness_floor": report.completeness_floor,
         "planned_count": report.planned_count,
@@ -149,6 +154,12 @@ def _metric_report_from_json(saved: Mapping[str, Any]) -> MetricReport:
         against_target=saved["against_target"],
         scores=MappingProxyType(saved["scores"]),
         score_reasons=MappingProxyType(saved["score_reasons"]),
+        cases_of_scores=MappingProxyType(
+            {
+                observation_id: tuple(cases)
+                for observation_id, cases in saved["cases_of_scores"].items()
+            }
+        ),
         completeness=saved["completeness"],
         completeness_floor=saved["completeness_floor"],
         planned_count=saved["planned_count"],

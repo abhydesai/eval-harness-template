@@ -253,7 +253,8 @@ TEXT_OF_FORMAT_1 = """
   "metric_reports": [
     {"metric_name": "made-up", "outcome": "Ineligible", "number": null,
      "lower_bound": null, "against_target": null, "scores": {},
-     "score_reasons": {}, "completeness": 0.0, "completeness_floor": 0.5,
+     "score_reasons": {}, "cases_of_scores": {}, "completeness": 0.0,
+     "completeness_floor": 0.5,
      "planned_count": 1, "complete_count": 0,
      "complete_with_none_succeeded_count": 0,
      "degraded": {"count": 1, "share": 1.0},

@@ -51,6 +51,8 @@ class MetricReport:
     scores: Mapping[str, float]
     # By observation id, for each score that its scorer gave a reason for
     score_reasons: Mapping[str, str]
+    # By observation id, for each score: the ids of the cases the observation gathers
+    cases_of_scores: Mapping[str, tuple[str, ...]]
     completeness: float
     completeness_floor: float
     planned_count: int
@@ -80,9 +82,11 @@ def report_metric(metric: Metric, observations: Sequence[Observation]) -> Metric
     against_target: str | None = None
     scores: dict[str, float] = {}
     score_reasons: dict[str, str] = {}
+    cases_of_scores: dict[str, tuple[str, ...]] = {}
     if outcome is Outcome.EVALUABLE:
         if metric.scorer is not None:
             for observation in complete:
+                cases_of_scores[observation.id] = tuple(sorted(_cases_of(observation)))
                 score = metric.scorer(observation)
                 if isinstance(score, Score):
                     scores[observation.id] = float(score.number)
@@ -104,6 +108,7 @@ def report_metric(metric: Metric, observations: Sequence[Observation]) -> Metric
         # Read-only, so that the scores stay those of the read.
         scores=MappingProxyType(scores),
         score_reasons=MappingProxyType(score_reasons),
+        cases_of_scores=MappingProxyType(cases_of_scores),
         completeness=completeness,
         completeness_floor=metric.completeness_floor,
         planned_count=len(observations),
@@ -155,13 +160,16 @@ def _units_of_an_interval(
     """
     units: dict[frozenset[str], list[Observation]] = {}
     for observation in complete:
-        cases = frozenset(address.case_id for address in observation.responses)
-        units.setdefault(cases, []).append(observation)
+        units.setdefault(_cases_of(observation), []).append(observation)
     cases_of_all = frozenset().union(*units)
     share_a_case = sum(len(cases) for cases in units) > len(cases_of_all)
     if len(units) < 2 or share_a_case:
         return ()
     return tuple(units.values())
+
+
+def _cases_of(observation: Observation) -> frozenset[str]:
+    return frozenset(address.case_id for address in observation.responses)
 
 
 def _estimate(

@@ -409,3 +409,18 @@ built.
   reader is already that place; `pickle`, since the text should be readable by a
   person and by another program; writing the file, since where a read is kept is the
   caller's.
+
+### 2026-12-13: two reads are compared pair by pair, with McNemar's exact test
+
+- Why: two pass rates on the same cases are not independent samples, and most cases
+  give the same score in both reads. The pairs that changed carry the difference, so
+  `compare_reads` lists them each way and tests their split. The exact form of the
+  test is used because the changed pairs are often few. The test is given only when
+  no two pairs share a case, for the reason the interval takes the runs of one case
+  as one unit, and `MetricReport.cases_of_scores` holds the cases for it. The saved
+  read gained that field and kept the format number 1, since no version of the
+  template holds the earlier layout.
+- Rejected or not built: a test on two means, which ignores the pairing; the
+  chi-square form of the test, which needs many changed pairs; a test for scores that
+  are not 0 or 1, since the mean difference is given and an eval's own code can test
+  it; a text form of the comparison, since no example prints one.

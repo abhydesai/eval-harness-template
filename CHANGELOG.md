@@ -8,6 +8,10 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- Two reads of one eval can be compared: `compare_reads` gives, for each metric, the
+  observations whose score went from fail to pass and from pass to fail, the mean
+  difference, and the p-value of McNemar's exact test. `MetricReport` has a new field,
+  `cases_of_scores`, which a saved read holds too.
 - A read can be saved: `read_report_to_json` gives a `ReadReport` as JSON text, and
   `read_report_from_json` gives back the report that was saved. Each response's value
   is saved, so it must be a JSON value. `run_read.py` has a new function,
