@@ -1,4 +1,4 @@
-"""Everything an eval's author supplies: cases, readers, metrics, bars and the eval."""
+"""Everything an eval's author supplies: cases, readers, scorers, metrics and the eval."""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -89,6 +89,10 @@ class Estimate:
 
 Calculate = Callable[[Sequence[Observation]], Estimate]  # Complete observations only
 
+# It grades one Complete observation and returns its score, such as 1.0 for a pass and
+# 0.0 for a fail. The metric's number is then the mean of the scores.
+Scorer = Callable[[Observation], float]
+
 
 @dataclass(frozen=True)
 class Criterion:
@@ -120,14 +124,21 @@ class Bar:
     criteria: tuple[Criterion, ...] = ()
 
 
-@dataclass(frozen=True)
+# Keyword-only, so that a metric written with positional arguments for an earlier order
+# of the fields is refused, and its values do not land in other fields.
+@dataclass(frozen=True, kw_only=True)
 class Metric:
-    """One number an eval computes, with its planned observations, floor and bar."""
+    """One number an eval computes, with its planned observations, floor and bar.
+
+    The number comes from a scorer or from a calculation, and a metric has exactly one
+    of the two. A calculation is for a number that is not a mean of scores.
+    """
 
     name: str
     plan_observations: PlanObservations
-    calculate: Calculate
     completeness_floor: float  # from 0.0 to 1.0
+    scorer: Scorer | None = None
+    calculate: Calculate | None = None
     bar: Bar | None = None
 
 

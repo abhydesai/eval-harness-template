@@ -46,6 +46,12 @@ def _metric_lines(report: MetricReport) -> list[str]:
     ]
     for (state, kind), count in report.response_failure_kinds.items():
         lines.append(f"    {state.value}, {kind}: {count}")
+    if report.scores:
+        lines.append("  Score of each Complete observation:")
+        lines.extend(
+            f"    {observation_id}: {score:.3f}"
+            for observation_id, score in report.scores.items()
+        )
     return lines
 
 

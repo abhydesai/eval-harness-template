@@ -18,9 +18,10 @@ the answer.
 | Case | One test case: one input sent into a read |
 | Call | One invocation of the system under test. It takes a case and returns responses |
 | Response | One named output a call returns, in one state. A response can hold a list, and the list can be empty |
-| Observation | The set of responses a metric gathers into one unit of its calculation. The metric names which responses it gathers |
+| Observation | The set of responses a metric gathers into one unit of its number. The metric names which responses it gathers |
 | Assembly | The step at the end of a read that gathers, for each observation, the responses the metric requires, and sets the observation's state from their states. It does not change any response's state |
-| Metric | One number an eval computes from what a read's runs return, with its own target and completeness floor |
+| Scorer | A function that grades one Complete observation and returns its score, such as 1 for a pass and 0 for a fail |
+| Metric | One number an eval computes from what a read's runs return, with its own target and completeness floor. It is the mean of a scorer's scores, or what a calculation over all the Complete observations returns |
 | Target | The value a metric's number is compared with |
 | Outcome | Whether a read gives one metric a number |
 
@@ -196,13 +197,17 @@ time-out.
 
 ## What each metric sets
 
-Before the read starts, every metric sets four things:
+Before the read starts, every metric sets five things:
 
 - Planned observations: the list of observations the metric expects, fixed from the
   cases and the number of runs and never from what the system returns. A metric has at
   least one. Which responses each one gathers is fixed with the list, and is at least
   one. Only their states and their contents depend on the read.
 - Which observations count: only Complete ones.
+- How the number is worked out: by a scorer or by a calculation, and never both. A
+  scorer grades one Complete observation, and the number is the mean of the scores. A
+  calculation is given all the Complete observations and returns the number. It is for
+  a number that is not a mean of scores, such as one with an interval.
 - Completeness floor: each metric sets its own. Completeness is the share of the planned
   observations that are Complete. An observation whose case the read never reached
   counts against it.
@@ -232,6 +237,8 @@ For each metric:
 
 - The metric's number, when the outcome is Evaluable, computed from the Complete
   observations.
+- The score of each Complete observation, when the outcome is Evaluable and the metric
+  has a scorer.
 - The outcome.
 - The number against its target, when the outcome is Evaluable and the metric has a
   bar, in the words the bar sets.
@@ -250,6 +257,6 @@ and did not complete, and completed.
 
 ## Errors in an eval's own code
 
-A reader, a calculation or a criterion that raises an error ends the read with that
+A reader, a scorer, a calculation or a criterion that raises an error ends the read with that
 error. No state is made up for it, because the states describe the system under test and
 not the eval.

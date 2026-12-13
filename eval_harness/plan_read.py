@@ -75,6 +75,10 @@ def _plan_metric(
     """Call the metric's plan once, with the cases and the runs only, and check it."""
     if not 0.0 <= metric.completeness_floor <= 1.0:
         raise EvalDefinitionError(f"the floor of {metric.name!r} must be from 0 to 1")
+    if (metric.scorer is None) == (metric.calculate is None):
+        raise EvalDefinitionError(
+            f"{metric.name!r} must have a scorer or a calculation, and not both"
+        )
     planned = tuple(metric.plan_observations(evaluation.cases, evaluation.runs))
     if not planned:
         raise EvalDefinitionError(f"{metric.name!r} plans no observation")

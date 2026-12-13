@@ -1,4 +1,5 @@
-"""Rules 16 to 25: completeness, the outcome, the number, the bar and the counts."""
+"""Rules 16 to 25 and 30: completeness, the outcome, the number, the bar, the counts
+and the scores."""
 
 from collections.abc import MutableMapping, Sequence
 
@@ -83,6 +84,28 @@ class RecordingCriterion:
     def __call__(self, complete_observations: Sequence[Observation]) -> bool:
         self.given.append(complete_observations)
         return self.met
+
+
+class RecordingScorer:
+    """A scorer that keeps what it was given, and gives each observation its score."""
+
+    def __init__(self, score_by_observation_id: dict[str, float]) -> None:
+        self.score_by_observation_id = score_by_observation_id
+        self.given: list[Observation] = []
+
+    def __call__(self, complete_observation: Observation) -> float:
+        self.given.append(complete_observation)
+        return self.score_by_observation_id[complete_observation.id]
+
+
+def metric_with_scorer(scorer: RecordingScorer, bar: Bar | None = None) -> Metric:
+    return Metric(
+        name="made-up",
+        plan_observations=one_observation_per_case_per_run(["response-0"]),
+        scorer=scorer,
+        completeness_floor=0.5,
+        bar=bar,
+    )
 
 
 def bar_with(
@@ -329,6 +352,75 @@ def test_the_counts_of_a_report_cannot_be_replaced() -> None:
 
     assert not isinstance(report.response_failures, MutableMapping)
     assert not isinstance(report.response_failure_kinds, MutableMapping)
+    assert not isinstance(report.scores, MutableMapping)
+
+
+def test_a_scorer_scores_each_complete_observation_and_the_number_is_the_mean() -> None:
+    observations = observations_with(A_COMPLETE, A_DEGRADED, A_COMPLETE, A_COMPLETE)
+    scorer = RecordingScorer({"case-1": 1.0, "case-3": 0.0, "case-4": 0.5})
+
+    report = report_metric(metric_with_scorer(scorer), observations)
+
+    # The Degraded observation is not given to the scorer and has no score.
+    assert [observation.id for observation in scorer.given] == [
+        "case-1",
+        "case-3",
+        "case-4",
+    ]
+    assert report.scores == {"case-1": 1.0, "case-3": 0.0, "case-4": 0.5}
+    assert (report.number, report.lower_bound) == (0.5, None)
+
+
+def test_a_scorer_that_says_pass_or_fail_gives_the_pass_rate() -> None:
+    observations = observations_with(A_COMPLETE, A_COMPLETE, A_COMPLETE, A_COMPLETE)
+    passes = RecordingScorer(
+        {"case-1": True, "case-2": False, "case-3": True, "case-4": True}
+    )
+
+    report = report_metric(metric_with_scorer(passes), observations)
+
+    assert report.number == 0.75
+    assert report.scores["case-2"] == 0.0
+
+
+@pytest.mark.parametrize(
+    ("observations", "bar", "outcome"),
+    [
+        (observations_with(A_COMPLETE, A_DEGRADED, AN_ABSENT), None, INELIGIBLE),
+        (
+            observations_with(A_COMPLETE),
+            bar_with(Criterion("never met", lambda complete_observations: False)),
+            NOT_QUALIFIED,
+        ),
+    ],
+    ids=["ineligible", "not qualified"],
+)
+def test_a_scorer_is_not_called_and_no_score_is_kept_unless_the_metric_is_evaluable(
+    observations: list[Observation], bar: Bar | None, outcome: Outcome
+) -> None:
+    scorer = RecordingScorer({})
+
+    report = report_metric(metric_with_scorer(scorer, bar), observations)
+
+    assert report.outcome is outcome
+    assert scorer.given == []
+    assert (report.scores, report.number) == ({}, None)
+
+
+def test_a_bar_on_the_lower_bound_of_a_metric_with_a_scorer_ends_with_an_error() -> None:
+    metric = metric_with_scorer(
+        RecordingScorer({"case-1": 1.0}), bar_with(compared=Compared.LOWER_BOUND)
+    )
+
+    with pytest.raises(ValueError, match="'made-up'.*lower bound"):
+        report_metric(metric, observations_with(A_COMPLETE))
+
+
+def test_a_metric_with_a_calculation_has_no_scores() -> None:
+    report = report_metric(metric_with(), observations_with(A_COMPLETE))
+
+    assert report.outcome is EVALUABLE
+    assert report.scores == {}
 
 
 def test_a_metric_with_no_planned_observation_is_refused() -> None:
