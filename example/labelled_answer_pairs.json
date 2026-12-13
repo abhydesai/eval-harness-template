@@ -1,0 +1,74 @@
+[
+  {
+    "id": "weather-reworded",
+    "expected_answer": "It is sunny and 18 degrees in Lisbon today.",
+    "given_answer": "Lisbon is sunny today, with a temperature of 18 degrees.",
+    "right": true
+  },
+  {
+    "id": "fare-with-more-detail",
+    "expected_answer": "The train to Lyon costs 44 dollars.",
+    "given_answer": "A ticket for the train to Lyon is 44 dollars, and it leaves at 9.",
+    "right": true
+  },
+  {
+    "id": "days-reworded",
+    "expected_answer": "Two weeks have 14 days.",
+    "given_answer": "There are 14 days in two weeks.",
+    "right": true
+  },
+  {
+    "id": "appointment-with-the-hour",
+    "expected_answer": "The dentist appointment is on March 12.",
+    "given_answer": "Your dentist appointment is on March 12, at 3 in the afternoon.",
+    "right": true
+  },
+  {
+    "id": "pounds-reworded",
+    "expected_answer": "200 euros are 170 pounds.",
+    "given_answer": "200 euros come to 170 pounds.",
+    "right": true
+  },
+  {
+    "id": "meeting-reworded",
+    "expected_answer": "The meeting was moved to Friday.",
+    "given_answer": "They moved the meeting to Friday.",
+    "right": true
+  },
+  {
+    "id": "fare-with-a-wrong-number",
+    "expected_answer": "The train to Lyon costs 44 dollars.",
+    "given_answer": "The train to Lyon costs 440 dollars.",
+    "right": false
+  },
+  {
+    "id": "weather-without-the-degrees",
+    "expected_answer": "It is sunny and 18 degrees in Lisbon today.",
+    "given_answer": "It is sunny in Lisbon today.",
+    "right": false
+  },
+  {
+    "id": "appointment-denied",
+    "expected_answer": "The dentist appointment is on March 12.",
+    "given_answer": "The dentist appointment is not on March 12.",
+    "right": false
+  },
+  {
+    "id": "pounds-and-euros-swapped",
+    "expected_answer": "200 euros are 170 pounds.",
+    "given_answer": "200 pounds are 170 euros.",
+    "right": false
+  },
+  {
+    "id": "meeting-only-maybe",
+    "expected_answer": "The meeting was moved to Friday.",
+    "given_answer": "The meeting might be moved to Friday.",
+    "right": false
+  },
+  {
+    "id": "days-not-found",
+    "expected_answer": "Two weeks have 14 days.",
+    "given_answer": "I could not find how many days two weeks have.",
+    "right": false
+  }
+]

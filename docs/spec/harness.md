@@ -32,7 +32,9 @@ entailment model, whose packages are in an optional dependency group.
 | `example/tool_call_accuracy_eval.py` | The eval of the agent's tool calls, with a metric over all the tasks and one for each tool |
 | `example/end_result_correctness_eval.py` | The eval of the agent's final answers |
 | `example/answer_is_entailed.py` | The check of an answer with an entailment model |
-| `example/__main__.py` | `uv run --group entailment python -m example` runs one read of each eval, prints both reports, and ends with exit code 1 when a metric misses its bar |
+| `example/labelled_answer_pairs.json` | Twelve made-up pairs of an expected answer and a given answer, each labelled right or wrong by hand |
+| `example/judge_agreement_eval.py` | The eval of the check of an answer against those labels: its true positive rate, its true negative rate and Cohen's kappa |
+| `example/__main__.py` | `uv run --group entailment python -m example` runs one read of each of the three evals, prints their reports, and ends with exit code 1 when a metric misses its bar |
 
 ## Types
 
@@ -508,6 +510,19 @@ says more than the expected one is still right. The model is
 `load_entailment_model` loads it, and the first use downloads its weights. The tests do
 not load it: the example's test read uses a stand-in written in the test.
 
+A third eval, `judge_agreement_eval`, evaluates `AnswerMatches` itself. Its system
+under test is the judge, through `judge_as_the_system`. Each case is one of the twelve
+pairs in `example/labelled_answer_pairs.json`: its input is the two answers, and its
+`expected` is the label a person gave, true for right. The judge is given the answers
+and never the label. The one response is `verdict`, which is here when it is true or
+false. The pairs are made up, six of each label.
+
+| Metric | Planned observations | Number | Floor | Bar |
+|---|---|---|---|---|
+| True positive rate | One per pair labelled right | From a scorer: the share the judge says are right | 0.8 | At or above 0.8 |
+| True negative rate | One per pair labelled wrong | From a scorer: the share the judge says are wrong | 0.8 | At or above 0.8 |
+| Cohen's kappa | One per pair | From a calculation, `cohens_kappa`: the observed agreement less the agreement by chance, over one less the agreement by chance | 0.8 | At or above 0.6, with Complete pairs of both labels |
+
 What the eight recorded outputs hold, and what each eval makes of them:
 
 | Task | The recorded output | `tool_calls` | `final_answer` |
@@ -635,7 +650,7 @@ The whole
 27. No module of `eval_harness` imports `example`, and `pyproject.toml` lists no
     package the harness needs at run time. The packages of the example's entailment
     model are in a dependency group that only the example's own read installs.
-28. The example's two reads, with a stand-in written in the test for the entailment
+28. The example's three reads, with a stand-in written in the test for the entailment
     model, run with no network and no key, and give the outcomes, the numbers and the
     counts written in the test.
 29. `case_status_counts` holds, over all runs, the number of cases in each of the three
@@ -742,3 +757,16 @@ A gate
     `gate_comparison` gives the p-value to three digits that count, with the level.
     The example's entry module prints "Gate: pass" or "Gate: fail" with the reasons
     of its reads after the reports, and ends with exit code 1 on a fail.
+
+The eval of the judge
+
+38. `judge_agreement_eval` plans the true positive rate over the pairs labelled right
+    and the true negative rate over the pairs labelled wrong, and a score of 0 has
+    the reason "judged" one way, "labelled" the other. `cohens_kappa` gives the
+    share of Complete pairs whose verdict is the label, less the agreement by chance,
+    over one less the agreement by chance. The agreement by chance is the product of
+    the two shares of right, of the verdicts and of the labels, plus the product of
+    the two shares of wrong. It is 1 for full agreement, 0 for chance and -1 for a
+    judge that is always the other way on even labels. The kappa metric is Not
+    qualified when the Complete pairs have one label only, since the agreement by
+    chance can then be the whole. A verdict that is not true or false is Malformed.

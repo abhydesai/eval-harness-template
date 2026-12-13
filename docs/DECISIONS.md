@@ -440,3 +440,20 @@ built.
   test here; a metric with no bar failing the gate when it has no number, since it
   has no target to miss; command-line options for the level or a baseline file,
   since the template has no general command line.
+
+### 2026-12-13: the example evaluates its own judge against labels given by hand
+
+- Why: the correctness eval's number is only as good as the check that says an answer
+  is right, and a judge that is a model has to be checked against a person. The third
+  eval does it with the harness itself: the judge is the system under test, a case is
+  a pair of answers with a person's label as what it expects, and the judge never
+  gets the label. The two rates are kept apart because a judge that passes wrong
+  answers and one that fails right answers move the correctness number in opposite
+  directions. Cohen's kappa is the example's one calculation, since it is not a mean
+  of scores. Its bar needs pairs of both labels, so the agreement by chance cannot be
+  the whole and the calculation cannot divide by zero.
+- Rejected or not built: pairs taken from the tasks' recorded answers, which are
+  nearly all right and give no pairs labelled wrong; pairs chosen to make the judge
+  fail, since the pairs are made up and the report says what the model gives on
+  them; more than one person's labels and their agreement with each other; an
+  interval for kappa, which `docs/SPEC.md` leaves to a calculation that needs it.

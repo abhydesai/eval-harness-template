@@ -43,7 +43,8 @@ any other program. Nothing in the project belongs to one kind of system or one d
   report says whether the metric gets a number and how the number stands against its
   target.
 - **An example**: two evaluations of an agent's recorded outputs, one of its tool calls
-  and one of its answers, which run with no network and no key.
+  and one of its answers, and a third of the judge of the answers against labels given
+  by hand. They run with no network and no key.
 
 The system under test is a function the evaluation's author writes; no real system is
 called. It does not run calls in parallel or save what each call returned. The
@@ -92,6 +93,11 @@ Two evaluations run on those outputs. One measures whether the agent's tool call
 the expected ones, over all the tasks and for each tool. The other measures whether its
 final answer is right, which an entailment model judges: an answer is right when it
 entails the expected answer.
+
+A third evaluation checks that judge. `example/labelled_answer_pairs.json` holds twelve
+pairs of an expected answer and a given answer, each labelled right or wrong by hand.
+The system under test is the judge, and the metrics are its true positive rate, its
+true negative rate and Cohen's kappa, its agreement with the labels beyond chance.
 
 The example needs Python 3.12 or later and [uv](https://docs.astral.sh/uv/). The
 harness uses the standard library only. The entailment model needs `torch` and
@@ -168,10 +174,29 @@ Metric: final answers that are right
     days-in-two-weeks, run 1: 1.000
     book-a-flight-to-madrid, run 1: 1.000
     date-of-the-dentist-appointment, run 1: 1.000
+```
+
+The third report gives the judge's two rates, each with the score of its six pairs,
+and ends with the kappa and the gate:
+
+```text
+Metric: Cohen's kappa
+  Outcome: Evaluable
+  Number: 1.000
+  Against its target: at or above the target of 0.6
+  Completeness: 1.000, with 12 of 12 planned observations Complete, against a floor of 0.800
+  Complete with no response Succeeded: 0
+  Degraded: 0, a share of 0.000 of the planned observations
+  Absent: 0, a share of 0.000 of the planned observations
+  Response failures: Errored 0, Malformed 0, Not returned 0, Not reached 0
 
 Gate: fail
   tool call accuracy, tool calls that match: below the target of 0.8
 ```
+
+The entailment model gives every one of the twelve pairs the label a person gave it,
+so the kappa is 1.000. Twelve pairs written for the example say little about a judge.
+A check of a real judge needs a sample of its own outputs, labelled by people.
 
 The last lines are the gate. The share of tool calls that match is below its target,
 so the command ends with exit code 1, and a CI job that runs it fails.
@@ -191,7 +216,7 @@ Not reached. In another the agent finished and gave no answer, as that task expe
 the answer is Skipped, the observation is Complete, and it counts as right. The table
 in "The example" of `docs/spec/harness.md` gives every task.
 
-`npm test` runs the same two reads with a stand-in for the entailment model, so the
+`npm test` runs the same three reads with a stand-in for the entailment model, so the
 tests need neither its packages nor its weights.
 
 ## Write an evaluation
@@ -396,7 +421,7 @@ listed in order with their fix and where it attaches in
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/agents/START.md` | The steps an agent follows in a repo started from this template |
 | `eval_harness/` | The package. `docs/spec/harness.md` lists its modules |
-| `example/` | The two example evaluations, the recorded outputs they read and the entailment check |
+| `example/` | The three example evaluations, the recorded outputs and the labelled pairs they read, and the entailment check |
 | `tests/` | The tests |
 | `package.json`, `pyproject.toml`, `lefthook.yml`, `.gitleaks.toml` | The checks and the pre-commit hook |
 | `.github/workflows/ci.yaml` | The `check` job, which runs `npm run check` on every push |

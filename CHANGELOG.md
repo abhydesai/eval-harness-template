@@ -8,6 +8,10 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- The example has a third eval, of its judge: `example/judge_agreement_eval.py` runs
+  the check of an answer on twelve pairs labelled by hand and gives its true positive
+  rate, its true negative rate and Cohen's kappa. `python -m example` prints its
+  report after the other two. `main` of the example takes the check of an answer.
 - A read can be gated for a CI job: `gate_read` fails when a metric with a bar misses
   it or has no number, and `gate_comparison` fails when a metric got worse than a
   baseline read with a p-value below the level. `MetricReport` has two new fields,
