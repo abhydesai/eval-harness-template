@@ -462,9 +462,9 @@ run an agent. `example/recorded_agent_outputs.json` holds eight tasks, and for e
 the output an agent returned for it: the tool calls it made, its final answer, and
 whether it finished. The tasks and the outputs are made up and written by hand, so that
 the read shows several states. `replay_recorded_outputs` is the system under test: it
-takes a case and returns the output recorded for that task. Each eval builds its own
-cases from the tasks with `cases_of`: a case's `expected` is the task's expected tool
-calls in one eval, and its expected answer in the other. A live agent takes its
+takes a case and returns the output recorded for that task. Each of the two evals of
+the agent builds its own cases from the tasks with `cases_of`: a case's `expected` is
+the task's expected tool calls in one eval, and its expected answer in the other. A live agent takes its
 place as a function that returns its output in the same shape.
 
 There are two evals on the same tasks, each with one response and one run.
@@ -515,7 +515,8 @@ under test is the judge, through `judge_as_the_system`. Each case is one of the 
 pairs in `example/labelled_answer_pairs.json`: its input is the two answers, and its
 `expected` is the label a person gave, true for right. The judge is given the answers
 and never the label. The one response is `verdict`, which is here when it is true or
-false. The pairs are made up, six of each label.
+false. The process has completed when a verdict came back, so a verdict that is not
+there is Not reached. The pairs are made up, six of each label.
 
 | Metric | Planned observations | Number | Floor | Bar |
 |---|---|---|---|---|
@@ -754,7 +755,7 @@ A gate
     the level, which is 0.05 unless given. A `p_value` equal to the level passes, and
     so does a metric whose `p_value` is none. A level that is not above 0 and below
     1 is refused. Each reason begins with the metric's name, and a reason of
-    `gate_comparison` gives the p-value to three digits that count, with the level.
+    `gate_comparison` gives the p-value and the level in full, with no rounding.
     The example's entry module prints "Gate: pass" or "Gate: fail" with the reasons
     of its reads after the reports, and ends with exit code 1 on a fail.
 
@@ -769,4 +770,6 @@ The eval of the judge
     the two shares of wrong. It is 1 for full agreement, 0 for chance and -1 for a
     judge that is always the other way on even labels. The kappa metric is Not
     qualified when the Complete pairs have one label only, since the agreement by
-    chance can then be the whole. A verdict that is not true or false is Malformed.
+    chance can then be the whole. A verdict that is not true or false is Malformed,
+    and one that is not there is Not reached. The kappa is worked out in whole
+    numbers with one division, so a kappa equal to the target meets the bar.

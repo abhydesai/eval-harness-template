@@ -18,7 +18,6 @@ from eval_harness.swap_points import ReadSettings
 from example.__main__ import main
 from example.answer_is_entailed import ENTAILMENT_THRESHOLD, answer_is_entailed
 from example.end_result_correctness_eval import end_result_correctness_eval
-from example.judge_agreement_eval import load_labelled_pairs
 from example.recorded_agent import AgentTask, load_agent_tasks, replay_recorded_outputs
 from example.tool_call_accuracy_eval import tool_call_accuracy_eval
 
@@ -378,22 +377,17 @@ def test_the_gate_fails_the_tool_call_read_and_passes_the_end_result_read() -> N
 def test_the_entry_module_prints_the_gate_and_ends_with_exit_code_1(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    labelled_right = {
-        (pair.expected_answer, pair.given_answer)
-        for pair in load_labelled_pairs()
-        if pair.right
-    }
-
-    def judged_as_a_person_would(expected_answer: str, given_answer: str) -> bool:
-        # The tasks' pairs for the second read, and the labelled pairs for the third.
-        pair = (expected_answer, given_answer)
-        return judged_by_hand(*pair) or pair in labelled_right
-
+    # The stand-in knows the tasks' pairs only, so it calls every labelled pair wrong:
+    # the third read's judge misses two bars, and both are among the gate's reasons.
     with pytest.raises(SystemExit) as ended:
-        main(judged_as_a_person_would)
+        main(judged_by_hand)
 
     assert ended.value.code == 1
-    assert capsys.readouterr().out.endswith(
+    printed = capsys.readouterr().out
+    assert "\nEval: judge agreement with a person\n" in printed
+    assert printed.endswith(
         "Gate: fail\n"
         "  tool call accuracy, tool calls that match: below the target of 0.8\n"
+        "  judge agreement with a person, true positive rate: below the target of 0.8\n"
+        "  judge agreement with a person, Cohen's kappa: below the target of 0.6\n"
     )

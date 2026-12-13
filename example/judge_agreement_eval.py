@@ -106,7 +106,11 @@ def judge_agreement_eval(pairs: Sequence[LabelledPair]) -> Eval:
         ),
         runs=1,
         responses=(ResponseSpec(VERDICT, read_verdict),),
-        process_completed=lambda returned: True,
+        # The judge leaves no verdict out on purpose, so a verdict that is not there
+        # is Not reached and never Skipped. Every Complete pair then holds a verdict.
+        process_completed=lambda returned: (
+            isinstance(returned, dict) and VERDICT in returned
+        ),
         metrics=(
             _rate_on_the_pairs_labelled(True, "true positive rate"),
             _rate_on_the_pairs_labelled(False, "true negative rate"),
@@ -187,8 +191,12 @@ def cohens_kappa(complete_observations: Sequence[Observation]) -> Estimate:
     """
     pairs = [_verdict_and_label(observation) for observation in complete_observations]
     count = len(pairs)
-    observed = sum(verdict is label for verdict, label in pairs) / count
-    judged_right = sum(verdict is True for verdict, _label in pairs) / count
-    labelled_right = sum(label is True for _verdict, label in pairs) / count
-    by_chance = judged_right * labelled_right + (1 - judged_right) * (1 - labelled_right)
-    return Estimate((observed - by_chance) / (1 - by_chance))
+    agreed = sum(verdict is label for verdict, label in pairs)
+    judged_right = sum(verdict is True for verdict, _label in pairs)
+    labelled_right = sum(label is True for _verdict, label in pairs)
+    # In whole numbers, with both sides times the square of the count, and one
+    # division at the end: a kappa equal to the target is then not just below it.
+    by_chance = judged_right * labelled_right + (count - judged_right) * (
+        count - labelled_right
+    )
+    return Estimate((agreed * count - by_chance) / (count * count - by_chance))

@@ -2,7 +2,12 @@
 
 import pytest
 
-from eval_harness.compare_reads import MetricComparison, ReadComparison, compare_reads
+from eval_harness.compare_reads import (
+    MetricComparison,
+    ReadComparison,
+    compare_reads,
+    p_value_of_changes,
+)
 from eval_harness.eval_definition import (
     Bar,
     Case,
@@ -109,12 +114,24 @@ def test_a_metric_whose_bar_has_a_criterion_that_is_not_met_fails_the_gate() -> 
     )
 
 
-def test_a_reason_gives_a_small_p_value_with_three_digits_that_count() -> None:
-    # Ten changes one way: 0.00195, which rounds to the level of 0.002 at three places.
-    result = gate_comparison(comparison_with(10, 0, 2 / 1024), level=0.002)
+@pytest.mark.parametrize(
+    ("pass_to_fail", "level", "p_value_and_level"),
+    [
+        # Rounded to three places, the first p-value would print as equal to its level.
+        (10, 0.002, "a p-value of 0.001953125, below the level of 0.002"),
+        # Rounded to three digits, the second would print as above its level.
+        (9, 0.003907, "a p-value of 0.00390625, below the level of 0.003907"),
+    ],
+)
+def test_a_reason_gives_the_p_value_and_the_level_in_full(
+    pass_to_fail: int, level: float, p_value_and_level: str
+) -> None:
+    p_value = p_value_of_changes(0, pass_to_fail)
+
+    result = gate_comparison(comparison_with(pass_to_fail, 0, p_value), level)
 
     (reason,) = result.reasons
-    assert reason.endswith("with a p-value of 0.00195, below the level of 0.002")
+    assert reason.endswith(p_value_and_level)
 
 
 def test_a_metric_with_no_bar_cannot_fail_the_gate() -> None:
@@ -189,5 +206,5 @@ def test_a_candidate_read_that_fails_six_cases_the_baseline_passed_fails() -> No
     (reason,) = result.reasons
     assert reason == (
         "share that say yes: 6 went from pass to fail and 0 from fail to pass, "
-        "with a p-value of 0.0312, below the level of 0.05"
+        "with a p-value of 0.03125, below the level of 0.05"
     )

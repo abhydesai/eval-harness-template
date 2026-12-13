@@ -24,6 +24,8 @@ from example.tool_call_accuracy_eval import tool_call_accuracy_eval
 
 # A recorded output comes back at once, so the time-out is short and nothing is retried.
 SETTINGS = ReadSettings(time_out_seconds=5.0, retries=0)
+# In the third read each call runs the entailment model on the CPU, which is slower.
+SETTINGS_OF_THE_JUDGE = ReadSettings(time_out_seconds=60.0, retries=0)
 
 
 def main(answer_matches: AnswerMatches | None = None) -> None:
@@ -41,17 +43,15 @@ def main(answer_matches: AnswerMatches | None = None) -> None:
     agent = replay_recorded_outputs(tasks)
     # One read per eval, each with its system under test. With a live agent, each of
     # the first two reads calls the agent once per task.
+    judge = judge_as_the_system(answer_matches)
     reads = (
-        (tool_call_accuracy_eval(tasks), agent),
-        (end_result_correctness_eval(tasks, answer_matches), agent),
-        (
-            judge_agreement_eval(load_labelled_pairs()),
-            judge_as_the_system(answer_matches),
-        ),
+        (tool_call_accuracy_eval(tasks), agent, SETTINGS),
+        (end_result_correctness_eval(tasks, answer_matches), agent, SETTINGS),
+        (judge_agreement_eval(load_labelled_pairs()), judge, SETTINGS_OF_THE_JUDGE),
     )
     reasons: list[str] = []
-    for evaluation, system in reads:
-        report = run_read(evaluation, system, SETTINGS)
+    for evaluation, system, settings in reads:
+        report = run_read(evaluation, system, settings)
         print(render_read_report(report))
         print()
         reasons += [

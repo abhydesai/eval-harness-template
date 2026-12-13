@@ -44,7 +44,8 @@ any other program. Nothing in the project belongs to one kind of system or one d
   target.
 - **An example**: two evaluations of an agent's recorded outputs, one of its tool calls
   and one of its answers, and a third of the judge of the answers against labels given
-  by hand. They run with no network and no key.
+  by hand. The tests run them with no network and no key, with a stand-in for the
+  judge. The command itself downloads the judge's model on its first run.
 
 The system under test is a function the evaluation's author writes; no real system is
 called. It does not run calls in parallel or save what each call returned. The
@@ -298,7 +299,7 @@ agent made as many calls as the task expects.
      Number: 0.833
    ```
 
-To write an evaluation of your own, copy one of the two example files, name its
+To write an evaluation of your own, copy one of the example files, name its
 responses, write a reader for each, and pass your system to `run_read` in place of
 `replay_recorded_outputs`, as `example/__main__.py` does.
 

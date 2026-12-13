@@ -117,6 +117,27 @@ def test_kappa_is_the_agreement_beyond_chance(
     assert cohens_kappa(observations).number == pytest.approx(kappa)
 
 
+def test_a_kappa_equal_to_the_target_is_not_just_below_it() -> None:
+    # 18 pairs with uneven labels: 16 agree, and chance agrees on 234 of 324.
+    verdicts_and_labels = (
+        [(True, True)] * 2 + [(False, False)] * 14 + [(True, False), (False, True)]
+    )
+    observations = [
+        observation_of(verdict, label, number)
+        for number, (verdict, label) in enumerate(verdicts_and_labels)
+    ]
+
+    assert cohens_kappa(observations).number == 0.6
+
+
+def test_a_judge_that_returns_no_verdict_leaves_every_pair_not_reached() -> None:
+    report = run_read(judge_agreement_eval(PAIRS), lambda case: None, SETTINGS)
+
+    kappa = report.metric_reports[2]
+    assert kappa.response_failures[ResponseState.NOT_REACHED] == 12
+    assert (kappa.outcome, kappa.complete_count) == (Outcome.INELIGIBLE, 0)
+
+
 def test_kappa_is_not_qualified_when_the_complete_pairs_have_one_label() -> None:
     # The judge fails on every pair labelled wrong but one, which is too few to be
     # below the floor, and so the Complete pairs are all labelled right.

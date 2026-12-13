@@ -31,7 +31,7 @@ the answers.
 ## 2. Run the example as it is
 
 Follow "Run the example" in `README.md`. Then read `docs/spec/measurement-rules.md`
-with the person's system in mind, and show the person the two printed reports and the
+with the person's system in mind, and show the person the three printed reports and the
 table of tasks in "The example" of `docs/spec/harness.md`. This shows the person what
 they start from: the states, completeness, the outcomes and the lines of a report.
 
@@ -57,7 +57,7 @@ common differences.
 | A metric's unit is something else, for example two inputs compared | A new function of the type `PlanObservations` |
 | An output is free text with an expected answer | The example's `answer_is_entailed`, as it is |
 | An output is judged by a model API | A function of the type `AnswerMatches`, or the scorer's own code |
-| The judge must be checked against labels given by people | The example's `judge_agreement_eval`, as it is, on the person's own labelled pairs in place of `example/labelled_answer_pairs.json` |
+| The judge must be checked against labels given by people | The example's `judge_agreement_eval`, as it is, on the person's own labelled pairs in place of `example/labelled_answer_pairs.json`. The pairs need one or more of each label, or the eval is refused before any call |
 | Outputs are compared exactly | A scorer that compares them. The entailment model, its module and its dependency group are deleted with the example that uses them |
 | The inputs are in a dataset or another file format | Code that builds the cases, each with its input and what is expected for it, as `load_agent_tasks` and `cases_of` do in the example |
 | Calls cost money and a read must stop at a limit | A new function of the type `StopCheck` |
