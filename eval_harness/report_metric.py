@@ -55,8 +55,8 @@ def report_metric(metric: Metric, observations: Sequence[Observation]) -> Metric
         for observation in observations
         if observation.state is ObservationState.COMPLETE
     )
-    # The planned observations of cases never sent are among `observations`, as Absent
-    # ones, so they count against completeness.
+    # The planned observations of cases never sent are among `observations` and are
+    # not Complete, so they count against completeness.
     completeness = len(complete) / len(observations)
     outcome = _outcome(metric, completeness, complete)
     number: float | None = None
