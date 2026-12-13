@@ -372,7 +372,7 @@ def test_a_scorer_scores_each_complete_observation_and_the_number_is_the_mean() 
         "case-4",
     ]
     assert report.scores == {"case-1": 1.0, "case-3": 0.0, "case-4": 0.5}
-    assert (report.number, report.lower_bound) == (0.5, None)
+    assert report.number == 0.5
 
 
 def test_a_scorer_that_says_pass_or_fail_gives_the_pass_rate() -> None:

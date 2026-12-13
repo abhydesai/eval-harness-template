@@ -115,6 +115,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | Assembly of observations into Complete, Degraded and Absent | Core |
 | Completeness against each metric's floor, and the three outcomes | Core |
 | A scorer per metric, which grades one Complete observation, with the number as the mean of the scores, and each score with its reason in the report. A calculation over all the Complete observations in its place, for a number that is not a mean | Core |
+| The lower bound of a 95% interval around a scorer metric's number, with the runs of one case as one unit, and the number of cases needed for a wanted margin | Core |
 | A bar: a target, what is compared with it, the direction, the data criteria and its words | Core |
 | A report per metric with every line the measurement rules list | Core |
 | An example with two evals on one set of recorded outputs of an agent, which the tests run with no network and no key | Core |
@@ -133,7 +134,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | A spend cap | A new `StopCheck`. The rules do not say how spend is measured |
 | A comparison on the upper bound of an interval | `Estimate` and `Bar`. The rules name only the lower bound |
 | Counting a problem once, at the step where it began | A function that takes a `ReadReport` and a map of the system's own process |
-| A method for the interval, such as resampling | Inside an eval's calculation, which returns the lower bound |
+| Another method for the interval, such as resampling, or one that holds with few cases | `eval_harness/interval_of_scores.py` for a scorer's scores, or inside an eval's calculation, which returns the lower bound. The built one is the normal approximation |
 | A judge that calls a model API, or any scoring that calls a service | Inside an eval's scorer, as the example's entailment check is, or a further kind of call |
 | Calls in parallel | The loop in `collect_responses` |
 | A wait between retries | The retry loop in `collect_responses` |

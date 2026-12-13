@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from threading import TIMEOUT_MAX
 from types import MappingProxyType
 
-from eval_harness.eval_definition import Compared, Eval, Metric, PlannedObservation
+from eval_harness.eval_definition import Eval, Metric, PlannedObservation
 from eval_harness.measurement_states import ResponseAddress
 from eval_harness.swap_points import ReadSettings
 
@@ -78,14 +78,6 @@ def _plan_metric(
     if (metric.scorer is None) == (metric.calculate is None):
         raise EvalDefinitionError(
             f"{metric.name!r} must have a scorer or a calculation, and not both"
-        )
-    on_the_lower_bound = (
-        metric.bar is not None and metric.bar.compared is Compared.LOWER_BOUND
-    )
-    if metric.scorer is not None and on_the_lower_bound:
-        raise EvalDefinitionError(
-            f"the bar of {metric.name!r} compares the lower bound, "
-            "and a scorer gives none: use a calculation"
         )
     planned = tuple(metric.plan_observations(evaluation.cases, evaluation.runs))
     if not planned:

@@ -14,6 +14,10 @@ from eval_harness.eval_definition import (
     Metric,
     Score,
 )
+from eval_harness.interval_of_scores import (
+    lower_bound_at_95_percent,
+    standard_error_of_the_mean,
+)
 from eval_harness.measurement_states import (
     FAILURE_STATES,
     Observation,
@@ -39,7 +43,9 @@ class MetricReport:
     metric_name: str
     outcome: Outcome
     number: float | None  # only when Evaluable
-    lower_bound: float | None  # only when Evaluable and the calculation gave one
+    # Only when Evaluable: of the 95% interval the harness works out from a scorer's
+    # scores of two or more cases, or the one the calculation gave
+    lower_bound: float | None
     against_target: str | None  # the bar's words; only when Evaluable with a bar
     # By observation id, for each Complete observation; only when Evaluable with a scorer
     scores: Mapping[str, float]
@@ -123,17 +129,49 @@ def _outcome(
     criteria = metric.bar.criteria if metric.bar is not None else ()
     if not all(criterion.is_met(complete) for criterion in criteria):
         return Outcome.NOT_QUALIFIED
+    if _compares_the_lower_bound_of_scores(metric) and len(_by_cases(complete)) < 2:
+        # The harness's own criterion for such a bar: one case gives no interval.
+        return Outcome.NOT_QUALIFIED
     return Outcome.EVALUABLE
+
+
+def _compares_the_lower_bound_of_scores(metric: Metric) -> bool:
+    on_the_lower_bound = (
+        metric.bar is not None and metric.bar.compared is Compared.LOWER_BOUND
+    )
+    return metric.scorer is not None and on_the_lower_bound
+
+
+def _by_cases(
+    complete: Sequence[Observation],
+) -> dict[frozenset[str], list[Observation]]:
+    """Group the observations that gather responses of the same cases.
+
+    With one observation per case per run, a group is the runs of one case.
+    """
+    groups: dict[frozenset[str], list[Observation]] = {}
+    for observation in complete:
+        cases = frozenset(address.case_id for address in observation.responses)
+        groups.setdefault(cases, []).append(observation)
+    return groups
 
 
 def _estimate(
     metric: Metric, complete: Sequence[Observation], scores: Mapping[str, float]
 ) -> Estimate:
-    """Give the mean of the scores, or what the metric's calculation returns."""
+    """Give the mean of the scores and its lower bound, or the calculation's estimate."""
     if metric.scorer is not None:
         # `mean` adds the scores exactly and rounds once, so three scores of 0.1 give
         # 0.1. A sum divided by the count gives a number just above it.
-        return Estimate(mean(scores.values()))
+        number = mean(scores.values())
+        scores_of_each_case = [
+            [scores[observation.id] for observation in group]
+            for group in _by_cases(complete).values()
+        ]
+        if len(scores_of_each_case) < 2:
+            return Estimate(number)
+        standard_error = standard_error_of_the_mean(scores_of_each_case)
+        return Estimate(number, lower_bound_at_95_percent(number, standard_error))
     if metric.calculate is None:
         # `plan_read` refuses such a metric, so this is reached only without a plan.
         raise ValueError(f"{metric.name!r} has neither a scorer nor a calculation")
