@@ -25,13 +25,14 @@ entailment model, whose packages are in an optional dependency group.
 | `eval_harness/run_read.py` | The one entry point |
 | `eval_harness/render_read_report.py` | A read report as text |
 | `eval_harness/save_read_report.py` | A read report as JSON text, and the read report that such text holds |
+| `eval_harness/gate_read.py` | A read, or a comparison of two reads, turned into pass or fail for a CI job |
 | `eval_harness/compare_reads.py` | Two reads of one eval compared: for each metric, the observations whose score changed, and McNemar's test on them |
 | `example/recorded_agent_outputs.json` | Eight made-up tasks for an agent, each with the tool calls and the answer expected of it and the output recorded for it |
 | `example/recorded_agent.py` | The tasks, their cases, and the system under test, which returns the output recorded for a case |
 | `example/tool_call_accuracy_eval.py` | The eval of the agent's tool calls, with a metric over all the tasks and one for each tool |
 | `example/end_result_correctness_eval.py` | The eval of the agent's final answers |
 | `example/answer_is_entailed.py` | The check of an answer with an entailment model |
-| `example/__main__.py` | `uv run --group entailment python -m example` runs one read of each eval and prints both reports |
+| `example/__main__.py` | `uv run --group entailment python -m example` runs one read of each eval, prints both reports, and ends with exit code 1 when a metric misses its bar |
 
 ## Types
 
@@ -327,6 +328,8 @@ class MetricReport:
     number: float | None  # only when Evaluable
     lower_bound: float | None  # only when Evaluable; rule 31, or the calculation's
     against_target: str | None  # the bar's words; only when Evaluable with a bar
+    has_bar: bool
+    bar_met: bool | None  # only when Evaluable with a bar
     scores: Mapping[str, float]  # by observation id; only when Evaluable with a scorer
     score_reasons: Mapping[str, str]  # by observation id; where the scorer gave one
     cases_of_scores: Mapping[str, tuple[str, ...]]  # by observation id; its case ids
@@ -407,6 +410,17 @@ def compare_reads(baseline: ReadReport, candidate: ReadReport) -> ReadComparison
 
 
 def p_value_of_changes(fail_to_pass: int, pass_to_fail: int) -> float: ...
+
+
+class GateResult:
+    passed: bool
+    reasons: tuple[str, ...]  # empty when passed
+
+
+def gate_read(report: ReadReport) -> GateResult: ...
+
+
+def gate_comparison(comparison: ReadComparison, level: float = 0.05) -> GateResult: ...
 ```
 
 ## How a read proceeds
@@ -598,6 +612,8 @@ The report
     bar. It is the bar's `words_when_met` when the compared value stands to the target
     as the direction says, and `words_when_not_met` otherwise. Both directions are
     tested with the compared value equal to the target, which meets the bar.
+    `has_bar` says whether the metric has a bar, and `bar_met` is true or false
+    exactly when `against_target` is set, and none otherwise.
 23. A bar that compares the lower bound, with a calculation that returns no lower
     bound, ends the read with an error. With a scorer, such a bar compares the lower
     bound of rule 31, and the outcome is Not qualified when rule 31 gives no lower
@@ -686,6 +702,8 @@ A saved read
     place to turn a value into a JSON value. A metric's number, lower bound and
     scores must be finite, and a report with one that is not is refused with a
     `ValueError`. Text whose `format` is not the number 1 is refused, true included.
+    Text of format 1 that lacks a field, as text written before a field was added
+    does, is refused with a `ValueError` that names the field.
     Writing the text to a file, and reading it from one, is the caller's.
 
 A comparison of two reads
@@ -709,4 +727,17 @@ A comparison of two reads
     pair, and when two pairs share a case, because the test takes the pairs as
     independent. With `one_observation_per_case_per_run` and more than one run, the
     runs of one case share the case. `p_value_of_changes` gives the same number
-    from the two counts.
+    from the two counts, and refuses a count below 0.
+
+A gate
+
+37. `gate_read` gives a `GateResult` that has not passed when a metric with a bar has
+    `bar_met` false, with the bar's words as the reason, or has an outcome that is
+    not Evaluable, since it then has no number to compare. A metric with no bar
+    cannot fail it. `gate_comparison` has not passed when a metric of the comparison
+    has more pairs in `pass_to_fail` than in `fail_to_pass` and a `p_value` below
+    the level, which is 0.05 unless given. A `p_value` equal to the level passes, and
+    so does a metric whose `p_value` is none. A level that is not above 0 and below
+    1 is refused. Each reason begins with the metric's name. The example's entry
+    module prints "Gate: pass" or "Gate: fail" with the reasons of both reads after
+    the reports, and ends with exit code 1 on a fail.

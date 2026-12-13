@@ -122,8 +122,10 @@ def p_value_of_changes(fail_to_pass: int, pass_to_fail: int) -> float:
 
     Under no real difference, a pair that changed went each way with a probability of
     one half. The p-value is the probability of a split at least as uneven as this one.
-    It is 1 when no pair changed.
+    It is 1 when no pair changed. A count below 0 is refused.
     """
+    if fail_to_pass < 0 or pass_to_fail < 0:
+        raise ValueError("a count of changed pairs is 0 or more")
     changed = fail_to_pass + pass_to_fail
     fewer = min(fail_to_pass, pass_to_fail)
     one_side = sum(comb(changed, k) for k in range(fewer + 1)) / 2**changed

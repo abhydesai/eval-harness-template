@@ -63,7 +63,7 @@ common differences.
 | Several evaluations read the same call to a live system | A function that saves what each call returned and replays it, so the system is called once per input |
 | The reports are saved or written as JSON | `read_report_to_json` and `read_report_from_json`, as they are. A response's value must be a JSON value, which a reader can make it |
 | A read is compared with an earlier read | `compare_reads`, as it is, with the earlier read saved by `read_report_to_json` |
-| A build must fail when a read is worse than an earlier one | A function that takes the `ReadComparison` that `compare_reads` gives |
+| A build must fail when a metric misses its target, or when a read is worse than an earlier one | `gate_read` and `gate_comparison`, as they are, called from the CI job as the example's entry module calls `gate_read` |
 | Calls must run in parallel, or wait between retries | A change to the loop in `collect_responses` |
 
 The measurement rules stay as they are. If an answer seems to need a different rule,

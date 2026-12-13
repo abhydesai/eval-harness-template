@@ -424,3 +424,19 @@ built.
   chi-square form of the test, which needs many changed pairs; a test for scores that
   are not 0 or 1, since the mean difference is given and an eval's own code can test
   it; a text form of the comparison, since no example prints one.
+
+### 2026-12-13: a gate turns a read, or a comparison, into pass or fail
+
+- Why: a number that misses its target, or gets worse, changes nothing until a job
+  fails on it. `gate_read` fails on a metric that misses its bar and on one with a
+  bar and no number, since a read with too little data has not shown the target is
+  met. `gate_comparison` fails only when a metric got worse and McNemar's test puts
+  the change below the level, so that a difference within chance does not fail a
+  build. `MetricReport` gained `has_bar` and `bar_met`, since the bar's words alone
+  do not say whether it was met. The example's entry module ends with exit code 1,
+  because its tool calls miss their target, which shows the gate failing.
+- Rejected or not built: a gate on a drop in the number alone, which fails on
+  chance; a gate on the mean difference of scores that are not 0 or 1, which has no
+  test here; a metric with no bar failing the gate when it has no number, since it
+  has no target to miss; command-line options for the level or a baseline file,
+  since the template has no general command line.

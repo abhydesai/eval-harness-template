@@ -6,6 +6,7 @@ import re
 import tomllib
 from pathlib import Path
 
+from eval_harness.gate_read import gate_read
 from eval_harness.measurement_states import CaseStatus, Outcome, ResponseState
 from eval_harness.render_read_report import render_read_report
 from eval_harness.report_metric import CountAndShare
@@ -351,3 +352,20 @@ def test_both_reads_of_the_example_are_saved_and_read_back_unchanged() -> None:
         report = run_read(evaluation, replay_recorded_outputs(TASKS), SETTINGS)
 
         assert read_report_from_json(read_report_to_json(report)) == report
+
+
+def test_the_gate_fails_the_tool_call_read_and_passes_the_end_result_read() -> None:
+    tool_calls = run_read(
+        tool_call_accuracy_eval(TASKS), replay_recorded_outputs(TASKS), SETTINGS
+    )
+    end_results = run_read(
+        end_result_correctness_eval(TASKS, judged_by_hand),
+        replay_recorded_outputs(TASKS),
+        SETTINGS,
+    )
+
+    # The tools' own metrics have no bar, so only the metric over all the tasks fails.
+    assert gate_read(tool_calls).reasons == (
+        "tool calls that match: below the target of 0.8",
+    )
+    assert gate_read(end_results).passed

@@ -47,6 +47,8 @@ class MetricReport:
     # scores of two or more cases, or the one the calculation gave
     lower_bound: float | None
     against_target: str | None  # the bar's words; only when Evaluable with a bar
+    has_bar: bool
+    bar_met: bool | None  # only when Evaluable with a bar
     # By observation id, for each Complete observation; only when Evaluable with a scorer
     scores: Mapping[str, float]
     # By observation id, for each score that its scorer gave a reason for
@@ -80,6 +82,7 @@ def report_metric(metric: Metric, observations: Sequence[Observation]) -> Metric
     number: float | None = None
     lower_bound: float | None = None
     against_target: str | None = None
+    bar_met: bool | None = None
     scores: dict[str, float] = {}
     score_reasons: dict[str, str] = {}
     cases_of_scores: dict[str, tuple[str, ...]] = {}
@@ -97,7 +100,9 @@ def report_metric(metric: Metric, observations: Sequence[Observation]) -> Metric
         estimate = _estimate(metric, complete, scores)
         number, lower_bound = estimate.number, estimate.lower_bound
         if metric.bar is not None:
-            against_target = _words_against_target(metric.name, metric.bar, estimate)
+            bar = metric.bar
+            bar_met = _bar_is_met(metric.name, bar, estimate)
+            against_target = bar.words_when_met if bar_met else bar.words_when_not_met
     failed = _failed_responses(observations)
     return MetricReport(
         metric_name=metric.name,
@@ -105,6 +110,8 @@ def report_metric(metric: Metric, observations: Sequence[Observation]) -> Metric
         number=number,
         lower_bound=lower_bound,
         against_target=against_target,
+        has_bar=metric.bar is not None,
+        bar_met=bar_met,
         # Read-only, so that the scores stay those of the read.
         scores=MappingProxyType(scores),
         score_reasons=MappingProxyType(score_reasons),
@@ -194,8 +201,8 @@ def _estimate(
     return metric.calculate(complete)
 
 
-def _words_against_target(metric_name: str, bar: Bar, estimate: Estimate) -> str:
-    """Give the bar's words for how the compared value stands to the target."""
+def _bar_is_met(metric_name: str, bar: Bar, estimate: Estimate) -> bool:
+    """Whether the compared value stands to the target as the bar's direction says."""
     on_the_number = bar.compared is Compared.NUMBER
     compared = estimate.number if on_the_number else estimate.lower_bound
     if compared is None:
@@ -207,10 +214,8 @@ def _words_against_target(metric_name: str, bar: Bar, estimate: Estimate) -> str
         )
     # A value equal to the target meets the bar, in both directions.
     if bar.direction is Direction.AT_OR_ABOVE:
-        met = compared >= bar.target
-    else:
-        met = compared <= bar.target
-    return bar.words_when_met if met else bar.words_when_not_met
+        return compared >= bar.target
+    return compared <= bar.target
 
 
 def _none_succeeded(complete_observation: Observation) -> bool:

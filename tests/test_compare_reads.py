@@ -8,6 +8,7 @@ import pytest
 from eval_harness.compare_reads import compare_reads, p_value_of_changes
 from eval_harness.eval_definition import (
     Case,
+    Estimate,
     Eval,
     Here,
     Metric,
@@ -112,6 +113,11 @@ def test_the_p_value_is_that_of_the_exact_two_sided_test(
     assert p_value_of_changes(fail_to_pass, pass_to_fail) == p_value
 
 
+def test_a_count_of_changed_pairs_below_zero_is_refused() -> None:
+    with pytest.raises(ValueError, match="0 or more"):
+        p_value_of_changes(-1, 3)
+
+
 def test_an_observation_scored_in_one_read_only_is_not_a_pair() -> None:
     candidate = {**CANDIDATE, "a": RuntimeError("down"), "new": "yes"}
     del candidate["e"]
@@ -201,3 +207,65 @@ def test_an_observation_that_gathers_other_cases_in_the_second_read_is_refused()
 
     with pytest.raises(ValueError, match="'the one'.*same cases"):
         compare_reads(baseline, candidate)
+
+
+def test_metrics_are_matched_by_name_and_given_in_the_order_of_the_baseline() -> None:
+    baseline, candidate = read_of(BASELINE), read_of(CANDIDATE)
+    # A second metric with no changed pair, first in the baseline and last in the
+    # candidate.
+    steady_before = replace(baseline.metric_reports[0], metric_name="steady")
+    steady_after = replace(steady_before)
+    baseline = replace(baseline, metric_reports=(steady_before, *baseline.metric_reports))
+    candidate = replace(
+        candidate, metric_reports=(*candidate.metric_reports, steady_after)
+    )
+
+    steady, changed = compare_reads(baseline, candidate).metrics
+
+    assert (steady.metric_name, steady.pass_to_fail) == ("steady", ())
+    assert (changed.metric_name, changed.pass_to_fail) == (
+        "share that say yes",
+        ("d, run 1",),
+    )
+
+
+def test_a_saved_read_with_an_observation_of_several_cases_compares_as_itself() -> None:
+    plan = one_observation_of(["b", "a", "c"])
+    baseline, candidate = read_of(BASELINE, plan=plan), read_of(CANDIDATE, plan=plan)
+    saved_baseline = read_report_from_json(read_report_to_json(baseline))
+
+    assert saved_baseline == baseline
+    assert compare_reads(saved_baseline, candidate) == compare_reads(baseline, candidate)
+
+
+def test_a_metric_with_a_calculation_has_no_pair() -> None:
+    def calculate(complete_observations: Sequence[Observation]) -> Estimate:
+        return Estimate(0.5)
+
+    def read_with_a_calculation() -> ReadReport:
+        evaluation = Eval(
+            name="a calculation",
+            cases=(Case("a", input=None),),
+            runs=1,
+            responses=(ResponseSpec("answer", Here),),
+            process_completed=lambda returned: True,
+            metrics=(
+                Metric(
+                    name="not a mean",
+                    plan_observations=PER_CASE_PER_RUN,
+                    calculate=calculate,
+                    completeness_floor=0.0,
+                ),
+            ),
+        )
+        return run_read(evaluation, lambda case: "yes", SETTINGS)
+
+    reads = read_with_a_calculation(), read_with_a_calculation()
+
+    (metric,) = compare_reads(*reads).metrics
+
+    assert (metric.paired_count, metric.mean_difference, metric.p_value) == (
+        0,
+        None,
+        None,
+    )

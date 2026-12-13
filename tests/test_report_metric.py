@@ -409,6 +409,22 @@ def test_a_scorer_is_not_called_and_no_score_is_kept_unless_the_metric_is_evalua
     assert report.outcome is outcome
     assert scorer.given == []
     assert (report.scores, report.number) == ({}, None)
+    assert report.cases_of_scores == {}
+
+
+def test_the_cases_of_a_score_are_those_its_observation_gathers_in_order() -> None:
+    addresses = [ResponseAddress(1, case_id, "a") for case_id in ("zoe", "amy", "zoe")]
+    addresses[2] = ResponseAddress(2, "zoe", "a")
+    responses = {address: Response(address, SUCCEEDED) for address in addresses}
+    planned = [PlannedObservation("all three", frozenset(addresses))]
+    observations = assemble_observations(planned, responses, {"amy": None, "zoe": None})
+
+    report = report_metric(
+        metric_with_scorer(RecordingScorer({"all three": 1.0})), observations
+    )
+
+    # Each case once, sorted, whatever order the set of addresses is walked in.
+    assert report.cases_of_scores == {"all three": ("amy", "zoe")}
 
 
 def test_the_mean_of_scores_is_not_moved_by_rounding_as_they_are_added() -> None:

@@ -60,6 +60,8 @@ Built, with the checks and the CI workflow:
 - The one entry point, in `run_read.py`, which returns a read's report.
 - A read report as text, in `render_read_report.py`.
 - A read report as JSON text, and read back from it, in `save_read_report.py`.
+- A read, or a comparison of two reads, turned into pass or fail for a CI job, in
+  `gate_read.py`. The example's entry module ends with exit code 1 on a fail.
 - A comparison of two reads of one eval, in `compare_reads.py`: for each metric, the
   observations whose score changed each way, and McNemar's test on them.
 - The example, in `example/`: two evals of an agent's recorded outputs, one of its tool
@@ -130,6 +132,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | A read report as text | Extra |
 | A read report saved as JSON text and read back, with each response's value | Extra |
 | A comparison of two reads of one eval: the observations that went from fail to pass and from pass to fail, and McNemar's exact test on them | Extra |
+| A gate that turns a read, or a comparison with a baseline read, into pass or fail with the reasons | Extra |
 | A criterion for a minimum number of Complete observations | Extra |
 | A plan of one observation per case over all its runs, for a scorer that grades whether a case passed in every run | Extra |
 
@@ -151,7 +154,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | A comparison of two reads as text | A function that takes a `ReadComparison`, as `render_read_report` takes a `ReadReport` |
 | A test of the difference for scores that are not 0 or 1, or for several runs of one case | `eval_harness/compare_reads.py`, which gives the mean difference and no p-value for them |
 | A response value that is not a JSON value in a saved read | `eval_harness/save_read_report.py`, which refuses one. An eval's reader can turn the value into a JSON value |
-| A check that fails on a regression against a stored baseline | A function that takes the `ReadComparison` of a candidate read with the baseline read back by `read_report_from_json` |
+| A baseline read kept from one CI run to the next | The CI job. It saves the baseline's text with `read_report_to_json`, reads it back, and gives `gate_comparison` the result of `compare_reads` |
 | Continuing a stopped read | `collect_responses` |
 | One call to the system shared by several evals | The example runs one read per eval, so a live system is called once per case in each. A function that saves what each call returned, in place of the system |
 | Command-line options and settings files | The example's entry module |
@@ -177,7 +180,7 @@ design.
 | Nothing ends a read before its last case | Calls, and the time and cost of each | The read runs on until its last case, and nothing is reported until then | A stop check that says stop at a deadline or on an operator's signal. Cases not sent are Not reached and count against completeness, the share of planned observations that are Complete, so a stopped read can leave a metric with no number (Ineligible) | A new implementation of `StopCheck`, in place of `never_stop`. It takes no arguments, so it holds its own clock or signal. It is asked before each case and each retry, so a call already sent runs to its end or its time-out |
 | A long read is lost whole | The time and cost of a read. An error in the eval's own code, such as a reader or a scorer, ends the read, and a scorer runs after every call is made | A traceback and no report. A stopped read cannot be continued, and a new read sends every case again | Saving each call's responses as they come, and a read that continues a stopped one from them. The saving function of the second row lets a new read skip the calls it has saved | `collect_responses`, a change to the code |
 | The example's check of answers holds up the report | Answers to judge in the correctness eval, which grow with cases and runs. With the replay as built, whose calls return at once, this is the first break | After the calls are done, the second report waits while the entailment model judges each answer on the CPU, one model pass per answer | A faster check of an answer, such as the model on a GPU, or a judge that calls a service | A new implementation of `AnswerMatches`, the example's swap point. It takes one pair of answers, so judging answers in batches needs a calculation in place of the eval's scorer, `answer_is_right`, which is given one observation |
-| A regression is found only when someone compares the reads | Evals, metrics per eval, and reads over time. The example's tool call eval has one metric per tool | A read is saved and compared with an earlier one only when someone calls `read_report_to_json` and `compare_reads`, and nothing fails when a metric gets worse | A check, run on every change, that compares the new read with a stored baseline and fails on a regression | A function that takes a `ReadComparison` |
+| A regression is found only when someone compares the reads | Evals, metrics per eval, and reads over time. The example's tool call eval has one metric per tool | The example's entry module gates each read on its bars, and no job compares a read with an earlier one | A CI job, run on every change, that keeps a baseline read and fails when `gate_comparison` does | The project's CI workflow, with `read_report_to_json`, `compare_reads` and `gate_comparison` as they are |
 | A read's responses outgrow memory | Cases, runs, responses per call, and the size of each response's value. `Collected` and `ReadReport` hold every response with its value | The process's memory grows through the read, and can run out before any report | Readers keep in `Here`, what a reader reports for a response that is there, only what the calculation needs, and cases hold references in place of large inputs. Past that, responses kept outside memory | The eval's readers and the code that builds `Eval.cases`, with no change to the harness. Keeping responses outside memory changes `collect_responses`, `assemble_observations` and `ReadReport` |
 
 The first break comes as soon as a live system takes the replay's place and the cases

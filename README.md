@@ -37,6 +37,8 @@ any other program. Nothing in the project belongs to one kind of system or one d
   every response, score and count.
 - **A comparison of two reads.** For each metric, the observations that went from fail
   to pass and from pass to fail between two reads, and McNemar's test on them.
+- **A gate for a CI job.** A read, or a comparison with a baseline read, is turned into
+  pass or fail with the reasons, and the example ends with exit code 1 on a fail.
 - **A number only when the data allows it.** Each metric has a completeness floor. The
   report says whether the metric gets a number and how the number stands against its
   target.
@@ -44,7 +46,7 @@ any other program. Nothing in the project belongs to one kind of system or one d
   and one of its answers, which run with no network and no key.
 
 The system under test is a function the evaluation's author writes; no real system is
-called. It does not run calls in parallel or fail a build on a regression. The
+called. It does not run calls in parallel or save what each call returned. The
 full list of what is left out is in the
 ["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
 
@@ -166,7 +168,13 @@ Metric: final answers that are right
     days-in-two-weeks, run 1: 1.000
     book-a-flight-to-madrid, run 1: 1.000
     date-of-the-dentist-appointment, run 1: 1.000
+
+Gate: fail
+  tool call accuracy, tool calls that match: below the target of 0.8
 ```
+
+The last lines are the gate. The share of tool calls that match is below its target,
+so the command ends with exit code 1, and a CI job that runs it fails.
 
 The scores show which tasks failed, and the reasons say why. The agent made a call it
 did not need in `two-hundred-euros-in-pounds` and its answer is right, and
@@ -291,14 +299,25 @@ with an error that names the response. A metric's number and scores must be fini
 ### Compare two reads
 
 `compare_reads`, in `eval_harness/compare_reads.py`, takes two reads of the same
-evaluation, such as a saved read of the system before a change and a read after it:
+evaluation: a baseline, such as a read saved before the system changed, and a
+candidate, a new read of the changed system. The evaluation itself must be the same in
+both: its cases, what they expect, its scorers and its number of runs.
 
 ```python
-from eval_harness.compare_reads import compare_reads
+from pathlib import Path
 
-comparison = compare_reads(baseline=saved, candidate=report)
-for metric in comparison.metrics:
-    print(metric.metric_name, metric.fail_to_pass, metric.pass_to_fail, metric.p_value)
+from eval_harness.compare_reads import compare_reads
+from eval_harness.run_read import run_read
+from eval_harness.save_read_report import read_report_from_json
+
+baseline = read_report_from_json(Path("baseline.json").read_text(encoding="utf-8"))
+candidate = run_read(evaluation, changed_system, settings)
+for metric in compare_reads(baseline, candidate).metrics:
+    print(metric.metric_name, metric.paired_count, metric.p_value)
+    print("  fail to pass:", metric.fail_to_pass)
+    print("  pass to fail:", metric.pass_to_fail)
+    print("  scored in the baseline only:", metric.only_in_baseline)
+    print("  scored in the candidate only:", metric.only_in_candidate)
 ```
 
 For each metric it pairs the observations that have a score in both reads, by their
@@ -306,6 +325,34 @@ ids. It gives the pairs that went from fail to pass and from pass to fail, the m
 difference of the scores, and the p-value of McNemar's exact test on the two counts of
 changed pairs. There is no p-value when a score is not 0 or 1, or when two pairs share
 a case, as the runs of one case do.
+
+The test covers the pairs only. A case that passed in the baseline and has no score in
+the candidate, because its call failed, is not a change from pass to fail. It is listed
+as scored in the baseline only, and it lowers the candidate's completeness.
+
+### Gate a read
+
+`eval_harness/gate_read.py` turns a read, or a comparison, into pass or fail for a CI
+job. Each gives a `GateResult` with `passed` and the `reasons` it did not pass.
+
+```python
+from eval_harness.gate_read import gate_comparison, gate_read
+
+result = gate_read(candidate)
+against_the_baseline = gate_comparison(compare_reads(baseline, candidate))
+if not (result.passed and against_the_baseline.passed):
+    print(*result.reasons, *against_the_baseline.reasons, sep="\n")
+    raise SystemExit(1)
+```
+
+`gate_read` fails when a metric with a bar misses it, or has no number to compare
+because its outcome is not Evaluable. A metric with no bar cannot fail it.
+
+`gate_comparison` fails when more pairs of a metric went from pass to fail than from
+fail to pass and the p-value is below the level, 0.05 unless given. A metric with no
+p-value cannot fail it. With McNemar's exact test, five pairs that all went from pass
+to fail give a p-value of 0.0625, so at 0.05 the gate needs six or more changed pairs
+to fail. Use `gate_read` with a bar to hold a small evaluation to a target.
 
 ## Swap points
 
@@ -321,7 +368,7 @@ template is likely to replace.
 | The check of an answer, in the example | An entailment model |
 
 `docs/spec/harness.md` says what a replacement of each must hold. What the template
-leaves out, such as a check that fails on a regression and calls in parallel, is listed
+leaves out, such as a spend cap and calls in parallel, is listed
 with where each would attach in the
 ["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
 
