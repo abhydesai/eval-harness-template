@@ -9,10 +9,15 @@ from eval_harness.measurement_states import Observation, ResponseAddress
 
 @dataclass(frozen=True)
 class Case:
-    """One test case: one input sent into a read."""
+    """One test case: one input sent into a read, and what is expected back for it.
+
+    The harness never gives `expected` to the system under test. It gives it to the
+    scorer or the calculation, on each observation.
+    """
 
     id: str
     input: object
+    expected: object = None  # none when the eval has no expected value for the case
 
 
 # What a reader reports about one response. The harness turns the report into a state.

@@ -75,3 +75,5 @@ class Observation:
     state: ObservationState
     responses: Mapping[ResponseAddress, Response]
     failure_states: frozenset[ResponseState]  # not empty only when Degraded
+    # What each case expects, by case id, for the cases whose responses it gathers
+    expected: Mapping[str, object]

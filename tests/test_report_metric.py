@@ -59,7 +59,8 @@ def observations_with(*states_of_each: tuple[ResponseState, ...]) -> list[Observ
         planned.append(
             PlannedObservation(f"case-{number}", frozenset(r.address for r in gathered))
         )
-    return list(assemble_observations(planned, responses))
+    expected = {address.case_id: None for address in responses}
+    return list(assemble_observations(planned, responses, expected))
 
 
 class RecordingCalculation:
@@ -337,7 +338,9 @@ def test_a_failed_response_gathered_by_two_observations_is_counted_once() -> Non
         PlannedObservation("second", frozenset({shared.address, second.address})),
     ]
 
-    report = report_metric(metric_with(), assemble_observations(planned, responses))
+    observations = assemble_observations(planned, responses, {"case-1": None})
+
+    report = report_metric(metric_with(), observations)
 
     assert report.response_failures[ERRORED] == 1
     assert report.response_failures[MALFORMED] == 2

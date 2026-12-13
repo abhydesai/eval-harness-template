@@ -58,17 +58,9 @@ def _is_a_tool_call(call: object) -> bool:
 
 def tool_call_accuracy_eval(tasks: Sequence[AgentTask]) -> Eval:
     """Build the eval: the share of tasks whose tool calls match, and one per tool."""
-    expected_calls = {task.id: list(task.expected_tool_calls) for task in tasks}
-
-    def calls_match(complete_observation: Observation) -> float:
-        # Each observation gathers the one response this eval names.
-        (response,) = complete_observation.responses.values()
-        # The same calls in the same order, each with the same parameters.
-        return response.value == expected_calls[response.address.case_id]
-
     return Eval(
         name="tool call accuracy",
-        cases=cases_of(tasks),
+        cases=cases_of(tasks, lambda task: list(task.expected_tool_calls)),
         runs=1,
         responses=(ResponseSpec(TOOL_CALLS, read_tool_calls),),
         process_completed=agent_finished,
@@ -76,7 +68,7 @@ def tool_call_accuracy_eval(tasks: Sequence[AgentTask]) -> Eval:
             Metric(
                 name="tool calls that match",
                 plan_observations=one_observation_per_case_per_run([TOOL_CALLS]),
-                scorer=calls_match,
+                scorer=_calls_match,
                 completeness_floor=0.7,
                 bar=Bar(
                     target=0.8,
@@ -87,35 +79,42 @@ def tool_call_accuracy_eval(tasks: Sequence[AgentTask]) -> Eval:
                     criteria=(at_least_complete_observations(5),),
                 ),
             ),
-            *(_metric_of_a_tool(tool, expected_calls) for tool in _expected_tools(tasks)),
+            *(_metric_of_a_tool(tool) for tool in _expected_tools(tasks)),
         ),
     )
 
 
-def _metric_of_a_tool(tool: str, expected_calls: dict[str, list[object]]) -> Metric:
+def _calls_match(complete_observation: Observation) -> float:
+    # Each observation gathers the one response this eval names, of one case.
+    (response,) = complete_observation.responses.values()
+    (expected_calls,) = complete_observation.expected.values()
+    # The same calls in the same order, each with the same parameters.
+    return response.value == expected_calls
+
+
+def _metric_of_a_tool(tool: str) -> Metric:
     """Of the tasks that expect the tool, the share whose calls to it match."""
-    tasks_that_expect_it = frozenset(
-        task_id for task_id, calls in expected_calls.items() if _calls_to(tool, calls)
-    )
 
     def calls_to_the_tool_match(complete_observation: Observation) -> float:
         (response,) = complete_observation.responses.values()
-        expected = expected_calls[response.address.case_id]
+        (expected_calls,) = complete_observation.expected.values()
         # Calls to other tools are left out on both sides, the unneeded ones too.
-        return _calls_to(tool, response.value) == _calls_to(tool, expected)
+        return _calls_to(tool, response.value) == _calls_to(tool, expected_calls)
 
     return Metric(
         name=f"calls to {tool} that match",
-        plan_observations=_one_observation_per_run_for(tasks_that_expect_it),
+        plan_observations=_one_observation_per_run_where_expected(tool),
         scorer=calls_to_the_tool_match,
         completeness_floor=FLOOR_OF_A_TOOL,
     )
 
 
-def _one_observation_per_run_for(case_ids: frozenset[str]) -> PlanObservations:
-    """Plan one observation per run for the named cases only."""
+def _one_observation_per_run_where_expected(tool: str) -> PlanObservations:
+    """Plan one observation per run for the cases that expect a call to the tool."""
     plan = one_observation_per_case_per_run([TOOL_CALLS])
-    return lambda cases, runs: plan([case for case in cases if case.id in case_ids], runs)
+    return lambda cases, runs: plan(
+        [case for case in cases if _calls_to(tool, case.expected)], runs
+    )
 
 
 def _expected_tools(tasks: Sequence[AgentTask]) -> tuple[str, ...]:

@@ -317,3 +317,15 @@ built.
   would have two sources; an aggregate other than the mean for a scorer, which
   `calculate` already covers; scores for a metric that is not Evaluable, since the
   rules give such a metric no number.
+
+### 2026-12-13: a case holds what is expected of it, and the system under test never gets it
+
+- Why: a case is like a row of a dataset, with an input and a target. The system is
+  given the input only, as a model is at inference, and the scorer is given the output
+  and the target, as a loss is. `Case.expected` holds the target. The harness sets it
+  to none on the case it sends, so no system can read it however it is written, and
+  puts it on each observation for the scorer, by case id. An eval no longer keeps its
+  own table of targets by case id.
+- Rejected or not built: giving the system the input alone, since the example's replay
+  finds a task's recorded output by the case's id and a live system uses the id in
+  its logs; leaving it to the author's function not to read `expected`.

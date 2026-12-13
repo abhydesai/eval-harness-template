@@ -41,11 +41,12 @@ def run_read(
     """
     plan = plan_read(evaluation, settings)
     collected = collect_responses(plan, system, should_stop)
+    expected = {case.id: case.expected for case in evaluation.cases}
     metric_reports = tuple(
         report_metric(
             metric,
             assemble_observations(
-                plan.planned_observations[metric.name], collected.responses
+                plan.planned_observations[metric.name], collected.responses, expected
             ),
         )
         for metric in evaluation.metrics

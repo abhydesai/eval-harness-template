@@ -43,17 +43,16 @@ def end_result_correctness_eval(
     tasks: Sequence[AgentTask], answer_matches: AnswerMatches
 ) -> Eval:
     """Build the eval: one metric, the share of tasks whose final answer is right."""
-    expected_answers = {task.id: task.expected_answer for task in tasks}
 
     def answer_is_right(complete_observation: Observation) -> float:
-        # Each observation gathers the one response this eval names.
+        # Each observation gathers the one response this eval names, of one case.
         (response,) = complete_observation.responses.values()
-        expected = expected_answers[response.address.case_id]
-        return _is_right(response, expected, answer_matches)
+        (expected_answer,) = complete_observation.expected.values()
+        return _is_right(response, expected_answer, answer_matches)
 
     return Eval(
         name="end result correctness",
-        cases=cases_of(tasks),
+        cases=cases_of(tasks, lambda task: task.expected_answer),
         runs=1,
         responses=(ResponseSpec(FINAL_ANSWER, read_final_answer),),
         process_completed=agent_finished,
@@ -77,14 +76,14 @@ def end_result_correctness_eval(
 
 
 def _is_right(
-    response: Response, expected_answer: str | None, answer_matches: AnswerMatches
+    response: Response, expected_answer: object, answer_matches: AnswerMatches
 ) -> bool:
     # A Complete observation's response Succeeded or was Skipped. Skipped: the agent
     # finished and gave no answer, which is right only when the task expects none.
     if response.state is ResponseState.SKIPPED:
         return expected_answer is None
     return (
-        expected_answer is not None
+        isinstance(expected_answer, str)
         and isinstance(response.value, str)
         and answer_matches(expected_answer, response.value)
     )

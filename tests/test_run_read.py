@@ -240,6 +240,41 @@ def test_an_error_raised_by_the_evals_own_code_ends_the_read_with_that_error(
         run_read(evaluation, answer_from_the_table, SETTINGS)
 
 
+def test_a_scorer_is_given_what_each_case_expects_and_the_system_is_not() -> None:
+    expected_seen_by_the_system: list[object] = []
+
+    def doubles(case: Case) -> object:
+        expected_seen_by_the_system.append(case.expected)
+        assert isinstance(case.input, int)
+        return case.input * 2
+
+    def is_the_expected_number(complete_observation: Observation) -> float:
+        (response,) = complete_observation.responses.values()
+        (expected,) = complete_observation.expected.values()
+        return response.value == expected
+
+    evaluation = Eval(
+        name="doubling",
+        cases=(Case("two", 2, expected=4), Case("three", 3, expected=7)),
+        runs=1,
+        responses=(ResponseSpec("doubled", Here),),
+        process_completed=lambda returned: True,
+        metrics=(
+            Metric(
+                name="doubled as expected",
+                plan_observations=one_observation_per_case_per_run(["doubled"]),
+                scorer=is_the_expected_number,
+                completeness_floor=1.0,
+            ),
+        ),
+    )
+
+    report = run_read(evaluation, doubles, SETTINGS)
+
+    assert report.metric_reports[0].scores == {"two, run 1": 1.0, "three, run 1": 0.0}
+    assert expected_seen_by_the_system == [None, None]
+
+
 def test_the_case_status_counts_cover_every_case_in_every_run() -> None:
     cases_sent: list[str] = []
 

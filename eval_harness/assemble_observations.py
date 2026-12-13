@@ -31,13 +31,19 @@ def observation_state(states: Iterable[ResponseState]) -> ObservationState:
 def assemble_observations(
     planned: Sequence[PlannedObservation],
     responses: Mapping[ResponseAddress, Response],
+    expected: Mapping[str, object],
 ) -> tuple[Observation, ...]:
-    """Build each planned observation from the read's responses, which stay unchanged."""
-    return tuple(_assemble_one(plan, responses) for plan in planned)
+    """Build each planned observation from the read's responses, which stay unchanged.
+
+    `expected` holds what each case of the eval expects, by case id.
+    """
+    return tuple(_assemble_one(plan, responses, expected) for plan in planned)
 
 
 def _assemble_one(
-    plan: PlannedObservation, responses: Mapping[ResponseAddress, Response]
+    plan: PlannedObservation,
+    responses: Mapping[ResponseAddress, Response],
+    expected: Mapping[str, object],
 ) -> Observation:
     # Every address is in `responses`: `plan_read` checks each one against the eval, and
     # a read gives one response for every run, case and response name.
@@ -51,4 +57,7 @@ def _assemble_one(
         # Read-only, so that the state stays true of the responses it was set from.
         responses=MappingProxyType(gathered),
         failure_states=frozenset(states & FAILURE_STATES) if degraded else frozenset(),
+        expected=MappingProxyType(
+            {address.case_id: expected[address.case_id] for address in plan.gathers}
+        ),
     )

@@ -80,6 +80,7 @@ class Observation:
     state: ObservationState
     responses: Mapping[ResponseAddress, Response]
     failure_states: frozenset[ResponseState]  # not empty only when Degraded
+    expected: Mapping[str, object]  # by case id, for the cases it gathers
 ```
 
 ## What an eval's author supplies
@@ -88,6 +89,7 @@ class Observation:
 class Case:
     id: str
     input: object
+    expected: object = None  # never given to the system under test
 
 
 # What a reader reports about one response.
@@ -216,10 +218,10 @@ class ReadSettings:
 
 | Swap point | What is built | What a replacement must hold |
 |---|---|---|
-| `SystemUnderTest` | `replay_recorded_outputs`, in the example | It takes one case and returns whatever the eval's readers can read. It may raise, and it may take longer than the time-out |
+| `SystemUnderTest` | `replay_recorded_outputs`, in the example | It takes one case, with its `expected` taken off, and returns whatever the eval's readers can read. It may raise, and it may take longer than the time-out |
 | `StopCheck` | `never_stop` | It returns true once the read is to stop. The harness does not ask it again after that |
 | The output | `render_read_report` | It takes a `ReadReport` and changes nothing in it |
-| The cases | `cases_of`, from the tasks in the example's file | Each case has an id that no other case has |
+| The cases | `cases_of`, from the tasks in the example's file, with what each eval expects of a task | Each case has an id that no other case has |
 | `AnswerMatches`, in the example | `answer_is_entailed`, with the entailment model | It takes the expected answer and the agent's answer, and returns whether the agent's answer is right |
 
 A replacement is passed to `run_read` or built before it. No module of the harness
@@ -299,6 +301,7 @@ def observation_state(states: Iterable[ResponseState]) -> ObservationState: ...
 def assemble_observations(
     planned: Sequence[PlannedObservation],
     responses: Mapping[ResponseAddress, Response],
+    expected: Mapping[str, object],  # what each case expects, by case id
 ) -> tuple[Observation, ...]: ...
 
 
@@ -374,7 +377,8 @@ def render_read_report(report: ReadReport) -> str: ...
    `should_stop` again. If the read has not stopped, the call is sent again from step
    4. The last attempt's responses and case status are kept.
 8. After the last case of the last run, `assemble_observations` builds each metric's
-   observations, and `report_metric` reports each metric. For an Evaluable metric it
+   observations, each with what its cases expect, and `report_metric` reports each
+   metric. For an Evaluable metric it
    calls the metric's scorer once for each Complete observation and takes the mean of
    the scores as the number, or it calls the metric's calculation once.
 
@@ -385,7 +389,9 @@ run an agent. `example/recorded_agent_outputs.json` holds eight tasks, and for e
 the output an agent returned for it: the tool calls it made, its final answer, and
 whether it finished. The tasks and the outputs are made up and written by hand, so that
 the read shows several states. `replay_recorded_outputs` is the system under test: it
-takes a case and returns the output recorded for that task. A live agent takes its
+takes a case and returns the output recorded for that task. Each eval builds its own
+cases from the tasks with `cases_of`: a case's `expected` is the task's expected tool
+calls in one eval, and its expected answer in the other. A live agent takes its
 place as a function that returns its output in the same shape.
 
 There are two evals on the same tasks, each with one response and one run.
@@ -487,7 +493,7 @@ Responses
    response of the call, with the kind `time-out`. The call's late answer changes
    nothing.
 8. A call that returns gives its readers what it returned, whatever that is, an empty
-   value included.
+   value included. The system is given each case with its `expected` set to none.
 9. `should_stop` is asked before each case. Once it is true, the system is not called
    again, and every response of every case not yet sent is Not reached. A stop check
    that later returns false does not restart the read.
@@ -510,7 +516,8 @@ Observations
 14. A Degraded observation's `failure_states` are the failure states among its
     responses. They are empty for Complete and Absent.
 15. Assembly returns observations that hold the same responses `collect_responses`
-    produced, unchanged.
+    produced, unchanged. An observation's `expected` holds what each case it gathers
+    a response of expects, by case id, and no other case.
 
 Outcomes
 

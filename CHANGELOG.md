@@ -8,6 +8,11 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- A case holds what is expected of it: `Case.expected`. The harness takes it off the
+  case it gives the system under test, and puts it on each observation as
+  `Observation.expected`, by case id, for the scorer. `assemble_observations` takes
+  the expected values as a third argument. In the example, `cases_of` takes a function
+  that says what an eval expects of a task.
 - A metric takes a scorer: `Metric.scorer`, a function that grades one Complete
   observation. The number is the mean of the scores, and `MetricReport.scores` and the
   text report give the score of each observation. `calculate` stays for a number that

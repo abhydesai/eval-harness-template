@@ -176,7 +176,7 @@ def test_a_metric_is_asked_for_its_plan_once_with_the_cases_and_the_runs_only() 
 
 def test_the_minimum_count_criterion_is_met_at_the_count_and_not_below_it() -> None:
     criterion = at_least_complete_observations(2)
-    complete = Observation("any", ObservationState.COMPLETE, {}, frozenset())
+    complete = Observation("any", ObservationState.COMPLETE, {}, frozenset(), {})
 
     assert criterion.is_met([complete, complete])
     assert not criterion.is_met([complete])
