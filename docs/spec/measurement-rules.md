@@ -223,7 +223,7 @@ outcome.
 | State | When |
 |---|---|
 | Ineligible | Completeness is below the metric's floor, or no observation is Complete |
-| Not qualified | The metric has a bar. Completeness is at or above the floor and at least one observation is Complete, but the data does not meet the bar's criteria. A bar on the lower bound of a scorer's interval has one criterion of the harness's own: Complete observations of two or more cases |
+| Not qualified | The metric has a bar. Completeness is at or above the floor and at least one observation is Complete, but the data does not meet the bar's criteria. A bar on the lower bound of a scorer's interval has one criterion of the harness's own: the Complete observations give an interval |
 | Evaluable | Completeness is at or above the floor, at least one observation is Complete, and the data meets the bar's criteria, if the metric has a bar. The read gives the metric a number. With a bar, the bar says how the number compares with the target |
 
 A metric with a floor of 0 and no Complete observation is Ineligible, because there is
@@ -243,8 +243,9 @@ For each metric:
   with a scorer the harness works it out from the scores, as the lower end of a 95%
   interval around their mean, when the Complete observations are of two or more
   cases. The runs of one case count as one unit in it, because a case that fails in
-  one run tends to fail in the next. For a metric with a calculation it is the one
-  the calculation returned, if any.
+  one run tends to fail in the next. There is no interval when two units share a
+  case. For a metric with a calculation it is the one the calculation returned, if
+  any.
 - The outcome.
 - The number against its target, when the outcome is Evaluable and the metric has a
   bar, in the words the bar sets.

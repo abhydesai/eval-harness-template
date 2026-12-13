@@ -129,8 +129,10 @@ def _outcome(
     criteria = metric.bar.criteria if metric.bar is not None else ()
     if not all(criterion.is_met(complete) for criterion in criteria):
         return Outcome.NOT_QUALIFIED
-    if _compares_the_lower_bound_of_scores(metric) and len(_by_cases(complete)) < 2:
-        # The harness's own criterion for such a bar: one case gives no interval.
+    if _compares_the_lower_bound_of_scores(metric) and not _units_of_an_interval(
+        complete
+    ):
+        # The harness's own criterion for such a bar: the data must give an interval.
         return Outcome.NOT_QUALIFIED
     return Outcome.EVALUABLE
 
@@ -142,18 +144,24 @@ def _compares_the_lower_bound_of_scores(metric: Metric) -> bool:
     return metric.scorer is not None and on_the_lower_bound
 
 
-def _by_cases(
+def _units_of_an_interval(
     complete: Sequence[Observation],
-) -> dict[frozenset[str], list[Observation]]:
-    """Group the observations that gather responses of the same cases.
+) -> Sequence[Sequence[Observation]]:
+    """Group the observations that gather responses of the same cases, as the units.
 
-    With one observation per case per run, a group is the runs of one case.
+    With one observation per case per run, a unit is the runs of one case. It gives no
+    unit when the observations cannot carry an interval: they are of one unit only, or
+    two units share a case, so that their scores are not independent.
     """
-    groups: dict[frozenset[str], list[Observation]] = {}
+    units: dict[frozenset[str], list[Observation]] = {}
     for observation in complete:
         cases = frozenset(address.case_id for address in observation.responses)
-        groups.setdefault(cases, []).append(observation)
-    return groups
+        units.setdefault(cases, []).append(observation)
+    cases_of_all = frozenset().union(*units)
+    share_a_case = sum(len(cases) for cases in units) > len(cases_of_all)
+    if len(units) < 2 or share_a_case:
+        return ()
+    return tuple(units.values())
 
 
 def _estimate(
@@ -165,10 +173,10 @@ def _estimate(
         # 0.1. A sum divided by the count gives a number just above it.
         number = mean(scores.values())
         scores_of_each_case = [
-            [scores[observation.id] for observation in group]
-            for group in _by_cases(complete).values()
+            [scores[observation.id] for observation in unit]
+            for unit in _units_of_an_interval(complete)
         ]
-        if len(scores_of_each_case) < 2:
+        if not scores_of_each_case:
             return Estimate(number)
         standard_error = standard_error_of_the_mean(scores_of_each_case)
         return Estimate(number, lower_bound_at_95_percent(number, standard_error))

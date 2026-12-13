@@ -356,3 +356,17 @@ built.
   as one from the t distribution or from resampling, since the standard library has
   neither and the normal approximation is said to be narrow there; the upper bound in
   the report, since the rules compare the lower bound only.
+
+### 2026-12-13: a correction to the entry on the interval, and no interval when units share a case
+
+- Why: the entry above, on the interval from a scorer's scores, says the refusal of a
+  scorer with a bar on the lower bound came with the entry on `Case.expected`. It came
+  with the entry "a metric has a scorer, and the report keeps the score of each
+  observation". Its second bullet, on a bar with the scores of one case, belongs to its
+  "Why". The entry stays as written, since this log is only added to. Beyond that, a
+  plan can gather the cases A and B in one observation and A and C in another. Both
+  scores then depend on A, and an interval that takes the two as independent is too
+  narrow, so the harness gives no lower bound there.
+- Rejected or not built: a standard error that allows for units that share a case,
+  since a calculation can do it for the eval that needs it; a number from
+  `cases_needed_for_margin` below two, since one case gives no interval.

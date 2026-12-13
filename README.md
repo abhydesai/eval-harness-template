@@ -31,7 +31,8 @@ any other program. Nothing in the project belongs to one kind of system or one d
   the mean of the scores. The report keeps each score and the reason the scorer gave,
   so it shows which cases failed and why.
 - **An interval around the number.** The report gives the lower bound of a 95% interval
-  around a scorer's mean. The runs of one case count as one unit in it.
+  around a scorer's mean, by the normal approximation. The runs of one case count as
+  one unit in it.
 - **A number only when the data allows it.** Each metric has a completeness floor. The
   report says whether the metric gets a number and how the number stands against its
   target.
@@ -123,6 +124,7 @@ Metric: tool calls that match
 Metric: calls to get_weather that match
   Outcome: Evaluable
   Number: 1.000
+  Lower bound of its interval: 1.000
   Completeness: 0.667, with 2 of 3 planned observations Complete, against a floor of 0.500
   Complete with no response Succeeded: 0
   Degraded: 1, a share of 0.333 of the planned observations
@@ -167,7 +169,9 @@ did not need in `two-hundred-euros-in-pounds` and its answer is right, and
 `train-fare-in-dollars` fails in both.
 
 Six and seven tasks give wide intervals. The share of tool calls that match is 0.667,
-and the lower bound of its 95% interval is 0.253.
+and the lower bound of its 95% interval is 0.253. The interval is a normal
+approximation, and it misleads with few cases or when every score is the same: the two
+weather tasks both pass, so the lower bound of their metric equals its number, 1.000.
 
 The two evaluations count the same recorded outputs differently. In one task a tool
 reported an error and the agent stopped: its tool calls are Errored, and its answer is

@@ -53,7 +53,10 @@ Built, with the checks and the CI workflow:
 - The loop over runs and cases, with the retries and the stop, in
   `collect_responses.py`.
 - One metric's report, in `report_metric.py`: completeness, the outcome, the score of
-  each Complete observation, the number, the comparison with the target and the counts.
+  each Complete observation, the number, the lower bound of its interval, the
+  comparison with the target and the counts.
+- The standard error and the 95% interval of a mean of scores, with cases as the unit,
+  and the number of cases a wanted margin needs, in `interval_of_scores.py`.
 - The one entry point, in `run_read.py`, which returns a read's report.
 - A read report as text, in `render_read_report.py`.
 - The example, in `example/`: two evals of an agent's recorded outputs, one of its tool

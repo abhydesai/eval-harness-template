@@ -13,8 +13,9 @@ the same day adds a number, as in `2026-12-04.1`.
   one unit. It is none when the Complete observations are of one case. A scorer can
   have a bar on the lower bound, which was refused before, and such a metric is Not
   qualified with the scores of one case. `cases_needed_for_margin` gives the number of
-  cases a wanted margin needs. The text report of a scorer metric has a new line,
-  "Lower bound of its interval".
+  cases a wanted margin needs, and never fewer than two. The text report of a scorer
+  metric has a new line, "Lower bound of its interval". There is no lower bound when
+  two groups of observations share a case.
 - In the example's tool call eval, an agent that finished and reported no tool calls
   made none: a match when the task expects none, where it scored 0 before.
 - A scorer can return a `Score`, which holds the number and the reason for it.
