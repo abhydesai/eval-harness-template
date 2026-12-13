@@ -168,7 +168,7 @@ class Bar:
     criteria: tuple[Criterion, ...] = ()
 
 
-class Metric:
+class Metric:  # its fields are given by keyword only
     name: str
     plan_observations: PlanObservations
     completeness_floor: float  # from 0.0 to 1.0

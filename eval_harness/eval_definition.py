@@ -124,7 +124,9 @@ class Bar:
     criteria: tuple[Criterion, ...] = ()
 
 
-@dataclass(frozen=True)
+# Keyword-only, so that a metric written with positional arguments for an earlier order
+# of the fields is refused, and its values do not land in other fields.
+@dataclass(frozen=True, kw_only=True)
 class Metric:
     """One number an eval computes, with its planned observations, floor and bar.
 
