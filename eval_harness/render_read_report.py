@@ -1,19 +1,19 @@
 """A read report as text, with every line the measurement rules list for a metric."""
 
-from eval_harness.measurement_states import SeedStatus
+from eval_harness.measurement_states import CaseStatus
 from eval_harness.report_metric import CountAndShare, MetricReport
 from eval_harness.run_read import ReadReport
 
 
 def render_read_report(report: ReadReport) -> str:
-    """Give the report as text: the seeds of the read, and then each metric."""
-    counts = report.seed_status_counts
-    seeds = (
-        f"{counts[SeedStatus.COMPLETED]} completed, "
-        f"{counts[SeedStatus.STARTED_NOT_COMPLETED]} started and not completed, "
-        f"{counts[SeedStatus.NOT_STARTED]} not started"
+    """Give the report as text: the cases of the read, and then each metric."""
+    counts = report.case_status_counts
+    cases = (
+        f"{counts[CaseStatus.COMPLETED]} completed, "
+        f"{counts[CaseStatus.STARTED_NOT_COMPLETED]} started and not completed, "
+        f"{counts[CaseStatus.NOT_STARTED]} not started"
     )
-    lines = [f"Eval: {report.eval_name}", f"Seeds, over all runs: {seeds}"]
+    lines = [f"Eval: {report.eval_name}", f"Cases, over all runs: {cases}"]
     for metric_report in report.metric_reports:
         lines.append("")
         lines.extend(_metric_lines(metric_report))

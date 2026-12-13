@@ -13,18 +13,18 @@ entailment model, whose packages are in an optional dependency group.
 | Module | What it holds |
 |---|---|
 | `eval_harness/measurement_states.py` | The three sets of states, `Response`, `Observation`, and which states are failures and which are present |
-| `eval_harness/eval_definition.py` | Everything an eval's author supplies: `Seed`, `ResponseSpec`, what a reader reports, `Metric`, `Bar` and `Eval` |
+| `eval_harness/eval_definition.py` | Everything an eval's author supplies: `Case`, `ResponseSpec`, what a reader reports, `Metric`, `Bar` and `Eval` |
 | `eval_harness/swap_points.py` | The types of the swap points, and `ReadSettings` |
 | `eval_harness/plan_read.py` | The check of an eval, and the planned observations |
 | `eval_harness/call_with_time_out.py` | One call to the system under test, under the time-out, and the four things a call can give back |
-| `eval_harness/read_responses.py` | From what one call gave back to the seed's status and the state of every response of that seed and run |
-| `eval_harness/collect_responses.py` | The loop over runs and seeds, the retries and the stop |
+| `eval_harness/read_responses.py` | From what one call gave back to the case's status and the state of every response of that case and run |
+| `eval_harness/collect_responses.py` | The loop over runs and cases, the retries and the stop |
 | `eval_harness/assemble_observations.py` | Assembly |
 | `eval_harness/report_metric.py` | Completeness, the outcome, the number, the comparison and the counts |
 | `eval_harness/run_read.py` | The one entry point |
 | `eval_harness/render_read_report.py` | A read report as text |
 | `example/recorded_agent_outputs.json` | Eight made-up tasks for an agent, each with the tool calls and the answer expected of it and the output recorded for it |
-| `example/recorded_agent.py` | The tasks, their seeds, and the system under test, which returns the output recorded for a seed |
+| `example/recorded_agent.py` | The tasks, their cases, and the system under test, which returns the output recorded for a case |
 | `example/tool_call_accuracy_eval.py` | The eval of the agent's tool calls, with a metric over all the tasks and one for each tool |
 | `example/end_result_correctness_eval.py` | The eval of the agent's final answers |
 | `example/answer_is_entailed.py` | The check of an answer with an entailment model |
@@ -58,7 +58,7 @@ class Outcome(Enum):
 
 class ResponseAddress:
     run: int
-    seed_id: str
+    case_id: str
     name: str
 
 
@@ -69,7 +69,7 @@ class Response:
     kind: str | None = None  # a finer kind under the state
 
 
-class SeedStatus(Enum):
+class CaseStatus(Enum):
     NOT_STARTED = "Not started"
     STARTED_NOT_COMPLETED = "Started, not completed"
     COMPLETED = "Completed"
@@ -85,9 +85,9 @@ class Observation:
 ## What an eval's author supplies
 
 ```python
-class Seed:
+class Case:
     id: str
-    payload: object
+    input: object
 
 
 # What a reader reports about one response.
@@ -111,7 +111,7 @@ class DidNotComeBack:  # it was started, and what came back shows that
     kind: str | None = None
 
 
-class NotHere:  # the harness decides from the seed's two events
+class NotHere:  # the harness decides from the case's two events
     pass
 
 
@@ -131,7 +131,7 @@ class PlannedObservation:
     gathers: frozenset[ResponseAddress]
 
 
-PlanObservations = Callable[[Sequence[Seed], int], Sequence[PlannedObservation]]
+PlanObservations = Callable[[Sequence[Case], int], Sequence[PlannedObservation]]
 
 
 class Estimate:
@@ -179,7 +179,7 @@ ProcessCompleted = Callable[[object], bool]  # it is given what the call returne
 
 class Eval:
     name: str
-    seeds: tuple[Seed, ...]
+    cases: tuple[Case, ...]
     runs: int
     responses: tuple[ResponseSpec, ...]
     process_completed: ProcessCompleted
@@ -193,7 +193,7 @@ data and returns data, and the harness decides the rest.
 Two helpers for authors are built:
 
 ```python
-def one_observation_per_seed_per_run(
+def one_observation_per_case_per_run(
     response_names: Sequence[str],
 ) -> PlanObservations: ...
 def at_least_complete_observations(count: int) -> Criterion: ...
@@ -202,7 +202,7 @@ def at_least_complete_observations(count: int) -> Criterion: ...
 ## Swap points
 
 ```python
-SystemUnderTest = Callable[[Seed], object]
+SystemUnderTest = Callable[[Case], object]
 StopCheck = Callable[[], bool]
 
 
@@ -213,10 +213,10 @@ class ReadSettings:
 
 | Swap point | What is built | What a replacement must hold |
 |---|---|---|
-| `SystemUnderTest` | `replay_recorded_outputs`, in the example | It takes one seed and returns whatever the eval's readers can read. It may raise, and it may take longer than the time-out |
+| `SystemUnderTest` | `replay_recorded_outputs`, in the example | It takes one case and returns whatever the eval's readers can read. It may raise, and it may take longer than the time-out |
 | `StopCheck` | `never_stop` | It returns true once the read is to stop. The harness does not ask it again after that |
 | The output | `render_read_report` | It takes a `ReadReport` and changes nothing in it |
-| The seeds | `seeds_of`, from the tasks in the example's file | Each seed has an id that no other seed has |
+| The cases | `cases_of`, from the tasks in the example's file | Each case has an id that no other case has |
 | `AnswerMatches`, in the example | `answer_is_entailed`, with the entailment model | It takes the expected answer and the agent's answer, and returns whether the agent's answer is right |
 
 A replacement is passed to `run_read` or built before it. No module of the harness
@@ -259,22 +259,22 @@ CallResult = Returned | Raised | TimedOut | NotSent
 
 
 def call_with_time_out(
-    system: SystemUnderTest, seed: Seed, time_out_seconds: float
+    system: SystemUnderTest, case: Case, time_out_seconds: float
 ) -> CallResult: ...
 
 
 def read_responses(
     specs: Sequence[ResponseSpec],
     run: int,
-    seed: Seed,
+    case: Case,
     call_result: CallResult,
-    seed_status: SeedStatus,
+    case_status: CaseStatus,
 ) -> tuple[Response, ...]: ...
 
 
-def seed_status(
+def case_status(
     call_result: CallResult, process_completed: ProcessCompleted
-) -> SeedStatus: ...
+) -> CaseStatus: ...
 
 
 def never_stop() -> bool: ...
@@ -282,7 +282,7 @@ def never_stop() -> bool: ...
 
 class Collected:
     responses: Mapping[ResponseAddress, Response]
-    seed_statuses: Mapping[tuple[int, str], SeedStatus]  # by run and seed id
+    case_statuses: Mapping[tuple[int, str], CaseStatus]  # by run and case id
 
 
 def collect_responses(
@@ -329,8 +329,8 @@ def report_metric(
 class ReadReport:
     eval_name: str
     responses: Mapping[ResponseAddress, Response]
-    seed_statuses: Mapping[tuple[int, str], SeedStatus]
-    seed_status_counts: Mapping[SeedStatus, int]
+    case_statuses: Mapping[tuple[int, str], CaseStatus]
+    case_status_counts: Mapping[CaseStatus, int]
     metric_reports: tuple[MetricReport, ...]
 
 
@@ -348,28 +348,28 @@ def render_read_report(report: ReadReport) -> str: ...
 ## How a read proceeds
 
 1. `plan_read` checks the eval and the settings, and calls each metric's
-   `plan_observations` once with the seeds and the number of runs.
-2. `collect_responses` goes through the runs, and in each run through the seeds, in the
+   `plan_observations` once with the cases and the number of runs.
+2. `collect_responses` goes through the runs, and in each run through the cases, in the
    order the eval gives them.
-3. Before each seed it asks `should_stop`. Once the answer is true, no further call is
-   made and `should_stop` is not asked again. Every seed not yet sent, in this run and
+3. Before each case it asks `should_stop`. Once the answer is true, no further call is
+   made and `should_stop` is not asked again. Every case not yet sent, in this run and
    in later runs, is read as `NotSent`.
 4. Otherwise `call_with_time_out` runs the system on a daemon thread and waits up to
    the time-out. It gives back `Returned`, `Raised` or `TimedOut`. A call that passed
    its time-out is left to run on, and its late answer is discarded.
-5. `seed_status` gives the seed its status for this run: Not started for `NotSent`,
+5. `case_status` gives the case its status for this run: Not started for `NotSent`,
    Completed for `Returned` when the eval's `process_completed` says so, and Started,
    not completed otherwise. `read_responses` turns the call's result into one response
    per name. For `Returned` it calls each reader, whatever the value returned, and a
-   reader's `NotHere` becomes Skipped for a Completed seed and Not reached otherwise. For the other results nothing can
+   reader's `NotHere` becomes Skipped for a Completed case and Not reached otherwise. For the other results nothing can
    be read, and every response of the call gets the same state: Not reached for
    `NotSent`, Errored for `Raised` and Not returned for `TimedOut`.
 6. A response is given its state on its own. No response's state depends on another
    response's state.
 7. When any response of the call is a failure and retries are left, it asks
    `should_stop` again. If the read has not stopped, the call is sent again from step
-   4. The last attempt's responses and seed status are kept.
-8. After the last seed of the last run, `assemble_observations` builds each metric's
+   4. The last attempt's responses and case status are kept.
+8. After the last case of the last run, `assemble_observations` builds each metric's
    observations, and `report_metric` reports each metric.
 
 ## The example
@@ -379,7 +379,7 @@ run an agent. `example/recorded_agent_outputs.json` holds eight tasks, and for e
 the output an agent returned for it: the tool calls it made, its final answer, and
 whether it finished. The tasks and the outputs are made up and written by hand, so that
 the read shows several states. `replay_recorded_outputs` is the system under test: it
-takes a seed and returns the output recorded for that task. A live agent takes its
+takes a case and returns the output recorded for that task. A live agent takes its
 place as a function that returns its output in the same shape.
 
 There are two evals on the same tasks, each with one response and one run.
@@ -439,7 +439,7 @@ What the eight recorded outputs hold, and what each eval makes of them:
 
 For the Madrid task and the Berlin task the `final_answer` reader reports the same
 thing, that the answer is not here. The harness makes it Skipped for the Madrid task,
-because that seed completed, and Not reached for the Berlin task, because it did not.
+because that case completed, and Not reached for the Berlin task, because it did not.
 
 ## Rules
 
@@ -450,27 +450,27 @@ fraction of a second.
 The plan
 
 1. `plan_read` raises `EvalDefinitionError`, before any call to the system, when any of
-   these does not hold: the runs are 1 or more; there is at least one seed, and no two
-   seeds share an id; there is at least one response, and no two share a name; the
+   these does not hold: the runs are 1 or more; there is at least one case, and no two
+   cases share an id; there is at least one response, and no two share a name; the
    time-out is above 0 and no longer than a thread can wait, which rules out
    infinity, and the retries are 0 or more; no two metrics share a name, and
    each floor is from 0 to 1; each metric plans at least one observation, and no two of
    its observations share an id; each observation gathers at least one address, and
-   every address names a run, a seed and a response of the eval.
+   every address names a run, a case and a response of the eval.
 2. A metric's planned observations are the same whatever the system returns.
-   `plan_observations` is called once, and is given only the seeds and the number of
+   `plan_observations` is called once, and is given only the cases and the number of
    runs.
 
 Responses
 
-3. After a read there is exactly one response for every run, seed and response name,
-   and one seed status for every run and seed.
+3. After a read there is exactly one response for every run, case and response name,
+   and one case status for every run and case.
 4. A reader that reports `Here` gives Succeeded, with the value, and so for an empty
    list. `WrongShape` gives Malformed, `ReportedError` gives Errored, `LeftOutByTheSystem`
    gives Skipped and `DidNotComeBack` gives Not returned. `NotHere` gives Skipped when
-   the seed completed, and Not reached when it did not.
+   the case completed, and Not reached when it did not.
 5. A response's state is the one its own reader's report gives, whatever the other
-   responses of the call are. A seed is Not started when it was never sent, Completed
+   responses of the call are. A case is Not started when it was never sent, Completed
    when its call returned and `process_completed` is true of what it returned, and
    Started, not completed otherwise: when `process_completed` is false, or the call
    raised or passed its time-out.
@@ -481,10 +481,10 @@ Responses
    nothing.
 8. A call that returns gives its readers what it returned, whatever that is, an empty
    value included.
-9. `should_stop` is asked before each seed. Once it is true, the system is not called
-   again, and every response of every seed not yet sent is Not reached. A stop check
+9. `should_stop` is asked before each case. Once it is true, the system is not called
+   again, and every response of every case not yet sent is Not reached. A stop check
    that later returns false does not restart the read.
-10. A seed that was sent before the stop keeps the states its call gave.
+10. A case that was sent before the stop keeps the states its call gave.
 11. A call with any failed response is sent again, at most `retries` times, and not
     after the first attempt with no failure. The responses kept are those of the last
     attempt, so a response that Succeeded on an earlier attempt can end as a failure.
@@ -508,7 +508,7 @@ Observations
 Outcomes
 
 16. Completeness is the Complete observations divided by the planned observations. The
-    observations of seeds never sent are in the planned ones.
+    observations of cases never sent are in the planned ones.
 17. The outcome is Ineligible when completeness is below the floor, and not when it
     equals the floor. It is also Ineligible when no observation is Complete, whatever
     the floor, a floor of 0 included.
@@ -548,5 +548,5 @@ The whole
 28. The example's two reads, with a stand-in written in the test for the entailment
     model, run with no network and no key, and give the outcomes, the numbers and the
     counts written in the test.
-29. `seed_status_counts` holds, over all runs, the number of seeds in each of the three
-    statuses, and the three add up to the seeds times the runs.
+29. `case_status_counts` holds, over all runs, the number of cases in each of the three
+    statuses, and the three add up to the cases times the runs.

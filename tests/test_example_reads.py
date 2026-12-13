@@ -5,7 +5,7 @@ import ast
 import tomllib
 from pathlib import Path
 
-from eval_harness.measurement_states import Outcome, ResponseState, SeedStatus
+from eval_harness.measurement_states import CaseStatus, Outcome, ResponseState
 from eval_harness.render_read_report import render_read_report
 from eval_harness.report_metric import CountAndShare
 from eval_harness.run_read import ReadReport, run_read
@@ -101,7 +101,7 @@ def test_the_tool_call_read_gives_the_counts_worked_out_by_hand() -> None:
     kinds = metric.response_failure_kinds
     assert {state for state, _kind in kinds} == {ERRORED, MALFORMED}
     assert list(kinds.values()) == [1, 1]
-    assert_seven_seeds_completed(report)
+    assert_seven_cases_completed(report)
 
 
 def test_the_tool_call_read_gives_each_tool_the_counts_worked_out_by_hand() -> None:
@@ -196,14 +196,14 @@ def test_the_end_result_read_gives_the_counts_worked_out_by_hand() -> None:
         NOT_REACHED: 1,
     }
     assert metric.response_failure_kinds == {}
-    assert_seven_seeds_completed(report)
+    assert_seven_cases_completed(report)
 
 
-def assert_seven_seeds_completed(report: ReadReport) -> None:
-    assert report.seed_status_counts == {
-        SeedStatus.NOT_STARTED: 0,
-        SeedStatus.STARTED_NOT_COMPLETED: 1,
-        SeedStatus.COMPLETED: 7,
+def assert_seven_cases_completed(report: ReadReport) -> None:
+    assert report.case_status_counts == {
+        CaseStatus.NOT_STARTED: 0,
+        CaseStatus.STARTED_NOT_COMPLETED: 1,
+        CaseStatus.COMPLETED: 7,
     }
 
 
@@ -233,7 +233,7 @@ def test_the_text_of_a_report_gives_a_number_only_to_an_evaluable_metric() -> No
     )
     # With no task, a read cannot be planned, so the Ineligible read keeps the tasks
     # and replays nothing the readers can find.
-    ineligible = run_read(tool_call_accuracy_eval(TASKS), lambda seed: None, SETTINGS)
+    ineligible = run_read(tool_call_accuracy_eval(TASKS), lambda case: None, SETTINGS)
 
     evaluable_text = render_read_report(evaluable)
     ineligible_text = render_read_report(ineligible)

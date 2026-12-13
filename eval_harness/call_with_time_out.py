@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from queue import Empty, SimpleQueue
 from threading import Thread
 
-from eval_harness.eval_definition import Seed
+from eval_harness.eval_definition import Case
 from eval_harness.swap_points import SystemUnderTest
 
 
@@ -30,16 +30,16 @@ class TimedOut:
 
 @dataclass(frozen=True)
 class NotSent:
-    """The seed was never sent, because the read had stopped."""
+    """The case was never sent, because the read had stopped."""
 
 
 CallResult = Returned | Raised | TimedOut | NotSent
 
 
 def call_with_time_out(
-    system: SystemUnderTest, seed: Seed, time_out_seconds: float
+    system: SystemUnderTest, case: Case, time_out_seconds: float
 ) -> CallResult:
-    """Send one seed to the system, and wait for it no longer than the time-out.
+    """Send one case to the system, and wait for it no longer than the time-out.
 
     Nothing the system does makes this raise. An error of the system is a result of the
     call, `Raised`, and so is a call that takes too long, `TimedOut`.
@@ -51,7 +51,7 @@ def call_with_time_out(
 
     def send() -> None:
         try:
-            results.put(Returned(system(seed)))
+            results.put(Returned(system(case)))
         # Deliberately broad, and the only place where the harness catches every error.
         # An error of the system, of any type, is a result of the call and not an error
         # of the read: rule 6 of docs/spec/harness.md gives Errored to every response.

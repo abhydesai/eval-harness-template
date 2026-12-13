@@ -20,10 +20,10 @@ from eval_harness.eval_definition import (
     ResponseSpec,
     WrongShape,
     at_least_complete_observations,
-    one_observation_per_seed_per_run,
+    one_observation_per_case_per_run,
 )
 from eval_harness.measurement_states import Observation
-from example.recorded_agent import AgentTask, agent_finished, seeds_of
+from example.recorded_agent import AgentTask, agent_finished, cases_of
 
 TOOL_CALLS = "tool_calls"
 
@@ -67,19 +67,19 @@ def tool_call_accuracy_eval(tasks: Sequence[AgentTask]) -> Eval:
             # Each observation gathers the one response this eval names.
             (response,) = observation.responses.values()
             # The same calls in the same order, each with the same parameters.
-            matching += response.value == expected_calls[response.address.seed_id]
+            matching += response.value == expected_calls[response.address.case_id]
         return Estimate(matching / len(complete_observations))
 
     return Eval(
         name="tool call accuracy",
-        seeds=seeds_of(tasks),
+        cases=cases_of(tasks),
         runs=1,
         responses=(ResponseSpec(TOOL_CALLS, read_tool_calls),),
         process_completed=agent_finished,
         metrics=(
             Metric(
                 name="tool calls that match",
-                plan_observations=one_observation_per_seed_per_run([TOOL_CALLS]),
+                plan_observations=one_observation_per_case_per_run([TOOL_CALLS]),
                 calculate=share_whose_calls_match,
                 completeness_floor=0.7,
                 bar=Bar(
@@ -108,7 +108,7 @@ def _metric_of_a_tool(tool: str, expected_calls: dict[str, list[object]]) -> Met
         matching = 0
         for observation in complete_observations:
             (response,) = observation.responses.values()
-            expected = expected_calls[response.address.seed_id]
+            expected = expected_calls[response.address.case_id]
             # Calls to other tools are left out on both sides, the unneeded ones too.
             matching += _calls_to(tool, response.value) == _calls_to(tool, expected)
         return Estimate(matching / len(complete_observations))
@@ -121,10 +121,10 @@ def _metric_of_a_tool(tool: str, expected_calls: dict[str, list[object]]) -> Met
     )
 
 
-def _one_observation_per_run_for(seed_ids: frozenset[str]) -> PlanObservations:
-    """Plan one observation per run for the named seeds only."""
-    plan = one_observation_per_seed_per_run([TOOL_CALLS])
-    return lambda seeds, runs: plan([seed for seed in seeds if seed.id in seed_ids], runs)
+def _one_observation_per_run_for(case_ids: frozenset[str]) -> PlanObservations:
+    """Plan one observation per run for the named cases only."""
+    plan = one_observation_per_case_per_run([TOOL_CALLS])
+    return lambda cases, runs: plan([case for case in cases if case.id in case_ids], runs)
 
 
 def _expected_tools(tasks: Sequence[AgentTask]) -> tuple[str, ...]:

@@ -1,4 +1,4 @@
-"""From what one call gave back to a seed's status and the state of each response."""
+"""From what one call gave back to a case's status and the state of each response."""
 
 from collections.abc import Sequence
 
@@ -10,6 +10,7 @@ from eval_harness.call_with_time_out import (
     TimedOut,
 )
 from eval_harness.eval_definition import (
+    Case,
     DidNotComeBack,
     Finding,
     Here,
@@ -18,43 +19,42 @@ from eval_harness.eval_definition import (
     ProcessCompleted,
     ReportedError,
     ResponseSpec,
-    Seed,
     WrongShape,
 )
 from eval_harness.measurement_states import (
+    CaseStatus,
     Response,
     ResponseAddress,
     ResponseState,
-    SeedStatus,
 )
 
 TIME_OUT_KIND = "time-out"
 
 
-def seed_status(
+def case_status(
     call_result: CallResult, process_completed: ProcessCompleted
-) -> SeedStatus:
-    """Give a seed its status for one run from what its call gave back."""
+) -> CaseStatus:
+    """Give a case its status for one run from what its call gave back."""
     match call_result:
         case NotSent():
-            return SeedStatus.NOT_STARTED
+            return CaseStatus.NOT_STARTED
         case Returned(value) if process_completed(value):
-            return SeedStatus.COMPLETED
+            return CaseStatus.COMPLETED
         case _:
-            return SeedStatus.STARTED_NOT_COMPLETED
+            return CaseStatus.STARTED_NOT_COMPLETED
 
 
 def read_responses(
     specs: Sequence[ResponseSpec],
     run: int,
-    seed: Seed,
+    case: Case,
     call_result: CallResult,
-    seed_status: SeedStatus,
+    case_status: CaseStatus,
 ) -> tuple[Response, ...]:
     """Give one response per spec, each in the state its own reader's report gives."""
     return tuple(
         _read_one(
-            spec, ResponseAddress(run, seed.id, spec.name), call_result, seed_status
+            spec, ResponseAddress(run, case.id, spec.name), call_result, case_status
         )
         for spec in specs
     )
@@ -64,13 +64,13 @@ def _read_one(
     spec: ResponseSpec,
     address: ResponseAddress,
     call_result: CallResult,
-    seed_status: SeedStatus,
+    case_status: CaseStatus,
 ) -> Response:
     # Only a call that returned has something to read. For the other three, every
     # response of the call gets the same state, from what is known about the call.
     match call_result:
         case Returned(value):
-            return _response_from_finding(address, spec.read(value), seed_status)
+            return _response_from_finding(address, spec.read(value), case_status)
         case Raised():
             return Response(address, ResponseState.ERRORED)
         case TimedOut():
@@ -80,7 +80,7 @@ def _read_one(
 
 
 def _response_from_finding(
-    address: ResponseAddress, finding: Finding, seed_status: SeedStatus
+    address: ResponseAddress, finding: Finding, case_status: CaseStatus
 ) -> Response:
     match finding:
         case Here(value):
@@ -94,9 +94,9 @@ def _response_from_finding(
         case DidNotComeBack(kind):
             return Response(address, ResponseState.NOT_RETURNED, kind=kind)
         case NotHere():
-            # The reader saw no reason, so the seed's two events give it: the process
+            # The reader saw no reason, so the case's two events give it: the process
             # ran to its end without the step, or something stopped it first.
-            completed = seed_status is SeedStatus.COMPLETED
+            completed = case_status is CaseStatus.COMPLETED
             state = ResponseState.SKIPPED if completed else ResponseState.NOT_REACHED
             return Response(address, state)
         case _:

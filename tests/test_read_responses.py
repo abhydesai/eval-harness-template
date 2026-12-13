@@ -13,6 +13,7 @@ from eval_harness.call_with_time_out import (
     TimedOut,
 )
 from eval_harness.eval_definition import (
+    Case,
     DidNotComeBack,
     Finding,
     Here,
@@ -21,11 +22,10 @@ from eval_harness.eval_definition import (
     Reader,
     ReportedError,
     ResponseSpec,
-    Seed,
     WrongShape,
 )
-from eval_harness.measurement_states import Response, ResponseState, SeedStatus
-from eval_harness.read_responses import read_responses, seed_status
+from eval_harness.measurement_states import CaseStatus, Response, ResponseState
+from eval_harness.read_responses import case_status, read_responses
 
 SUCCEEDED = ResponseState.SUCCEEDED
 SKIPPED = ResponseState.SKIPPED
@@ -34,11 +34,11 @@ MALFORMED = ResponseState.MALFORMED
 NOT_RETURNED = ResponseState.NOT_RETURNED
 NOT_REACHED = ResponseState.NOT_REACHED
 
-COMPLETED = SeedStatus.COMPLETED
-STARTED_NOT_COMPLETED = SeedStatus.STARTED_NOT_COMPLETED
-NOT_STARTED = SeedStatus.NOT_STARTED
+COMPLETED = CaseStatus.COMPLETED
+STARTED_NOT_COMPLETED = CaseStatus.STARTED_NOT_COMPLETED
+NOT_STARTED = CaseStatus.NOT_STARTED
 
-SEED = Seed("seed-1", payload=None)
+CASE = Case("case-1", input=None)
 
 
 def reports(finding: Finding) -> Reader:
@@ -47,10 +47,10 @@ def reports(finding: Finding) -> Reader:
 
 
 def read_one(
-    finding: Finding, status: SeedStatus = COMPLETED, returned: object = "anything"
+    finding: Finding, status: CaseStatus = COMPLETED, returned: object = "anything"
 ) -> Response:
     specs = [ResponseSpec("a", reports(finding))]
-    (response,) = read_responses(specs, 1, SEED, Returned(returned), status)
+    (response,) = read_responses(specs, 1, CASE, Returned(returned), status)
     return response
 
 
@@ -65,14 +65,14 @@ def read_one(
     ],
     ids=lambda value: type(value).__name__,
 )
-def test_a_finding_that_says_what_happened_gives_its_state_whatever_the_seed_status(
+def test_a_finding_that_says_what_happened_gives_its_state_whatever_the_case_status(
     finding: Finding, state: ResponseState
 ) -> None:
     for status in (COMPLETED, STARTED_NOT_COMPLETED):
         assert read_one(finding, status).state is state
 
 
-def test_a_response_that_is_not_here_is_skipped_only_when_the_seed_completed() -> None:
+def test_a_response_that_is_not_here_is_skipped_only_when_the_case_completed() -> None:
     assert read_one(NotHere(), COMPLETED).state is SKIPPED
     assert read_one(NotHere(), STARTED_NOT_COMPLETED).state is NOT_REACHED
 
@@ -84,14 +84,14 @@ def test_a_response_that_is_here_succeeded_with_its_value_and_so_for_an_empty_li
     assert astuple(read_one(Here([])))[1:] == (SUCCEEDED, [], None)
 
 
-def test_a_response_carries_its_run_its_seed_and_its_name() -> None:
+def test_a_response_carries_its_run_its_case_and_its_name() -> None:
     specs = [ResponseSpec("a", reports(Here(1))), ResponseSpec("b", reports(Here(2)))]
 
-    responses = read_responses(specs, 2, SEED, Returned("anything"), COMPLETED)
+    responses = read_responses(specs, 2, CASE, Returned("anything"), COMPLETED)
 
     assert [astuple(response.address) for response in responses] == [
-        (2, "seed-1", "a"),
-        (2, "seed-1", "b"),
+        (2, "case-1", "a"),
+        (2, "case-1", "b"),
     ]
 
 
@@ -106,7 +106,7 @@ def test_each_response_gets_the_state_of_its_own_reader_whatever_the_others_are(
     specs = [ResponseSpec(name, reports(finding)) for name, finding in findings.items()]
 
     responses = read_responses(
-        specs, 1, SEED, Returned("anything"), STARTED_NOT_COMPLETED
+        specs, 1, CASE, Returned("anything"), STARTED_NOT_COMPLETED
     )
 
     assert {response.address.name: response.state for response in responses} == {
@@ -135,7 +135,7 @@ def test_a_call_that_gave_nothing_back_gives_one_state_to_every_response_unread(
 
     specs = [ResponseSpec(name, must_not_be_called) for name in ("a", "b")]
 
-    responses = read_responses(specs, 1, SEED, call_result, STARTED_NOT_COMPLETED)
+    responses = read_responses(specs, 1, CASE, call_result, STARTED_NOT_COMPLETED)
 
     assert [(r.state, r.value, r.kind) for r in responses] == [(state, None, kind)] * 2
 
@@ -151,7 +151,7 @@ def test_every_reader_is_given_what_the_call_returned_and_so_for_an_empty_value(
         return Here(value)
 
     specs = [ResponseSpec("a", reader), ResponseSpec("b", reader)]
-    responses = read_responses(specs, 1, SEED, Returned(returned), COMPLETED)
+    responses = read_responses(specs, 1, CASE, Returned(returned), COMPLETED)
 
     assert len(given) == 2
     assert all(value is returned for value in given)
@@ -170,7 +170,7 @@ def test_a_reader_that_reports_something_other_than_a_finding_ends_the_read() ->
 
     specs = [ResponseSpec("a", reports_a_state)]
     with pytest.raises(TypeError, match="'a'"):
-        read_responses(specs, 1, SEED, Returned("anything"), COMPLETED)
+        read_responses(specs, 1, CASE, Returned("anything"), COMPLETED)
 
 
 @pytest.mark.parametrize(
@@ -183,17 +183,17 @@ def test_a_reader_that_reports_something_other_than_a_finding_ends_the_read() ->
         (TimedOut(), True, STARTED_NOT_COMPLETED),
     ],
 )
-def test_a_seed_is_completed_only_when_its_call_returned_and_the_eval_says_so(
-    call_result: CallResult, completed: bool, status: SeedStatus
+def test_a_case_is_completed_only_when_its_call_returned_and_the_eval_says_so(
+    call_result: CallResult, completed: bool, status: CaseStatus
 ) -> None:
-    assert seed_status(call_result, lambda returned: completed) is status
+    assert case_status(call_result, lambda returned: completed) is status
 
 
 def test_the_check_for_completed_is_given_what_the_call_returned() -> None:
     def process_completed(returned: object) -> bool:
         return returned == {"done": True}
 
-    assert seed_status(Returned({"done": True}), process_completed) is COMPLETED
+    assert case_status(Returned({"done": True}), process_completed) is COMPLETED
     assert (
-        seed_status(Returned({"done": False}), process_completed) is STARTED_NOT_COMPLETED
+        case_status(Returned({"done": False}), process_completed) is STARTED_NOT_COMPLETED
     )

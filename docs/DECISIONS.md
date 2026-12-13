@@ -92,7 +92,7 @@ built.
 
 - Why: the system runs its own process and can be stopped partway. The response that
   was next is Not reached and the ones after it are Skipped.
-- Rejected or not built: a read that stops only between seeds.
+- Rejected or not built: a read that stops only between cases.
 
 ### 2026-12-05: what the measurement rules did not say, as settled for this template
 
@@ -116,12 +116,12 @@ built.
 
 ### 2026-12-05: Not reached means the process was stopped before the step, and Not returned means the step was started and did not come back
 
-- Why: whether the seed was never sent, or something failed between two steps, is the
+- Why: whether the case was never sent, or something failed between two steps, is the
   same from the point of view of the response: the process was stopped before it. This replaces the
   entry above, "a read can stop while a call is running", in how the two states are
-  told apart. The harness knows by itself whether a seed was sent. Whether a step inside
+  told apart. The harness knows by itself whether a case was sent. Whether a step inside
   a call was started is reported by that response's reader.
-- Rejected or not built: Not reached only for a seed that was never sent, which would
+- Rejected or not built: Not reached only for a case that was never sent, which would
   give Not returned to a step that nothing ever started.
 
 ### 2026-12-05: what each response comes after is called the process map
@@ -133,7 +133,7 @@ built.
 ### 2026-12-05: a step the process was stopped before is always Not reached, and Skipped means only that the system chose to leave the step out
 
 - Why: a step that was not reached because an earlier step failed is no different from
-  a step whose seed was never sent. In both Skipped and Not reached the step never ran,
+  a step whose case was never sent. In both Skipped and Not reached the step never ran,
   and what separates them is why: the system chose to leave it out, or something stopped
   the process first. So such a step is Not reached and not Skipped. An observation that gathers only a later step is then Absent when an earlier
   step failed, with no further rule. This replaces two entries above: "each response
@@ -154,12 +154,12 @@ built.
   `docs/work/build-the-harness.md`.
 - Rejected or not built: a meaning of "present" that covers only Succeeded.
 
-### 2026-12-05: every seed has two events, started and completed, and they tell Skipped from Not reached
+### 2026-12-05: every case has two events, started and completed, and they tell Skipped from Not reached
 
 - Why: when a response is not there, the reason is what separates the two states, and a
-  reader often cannot see the reason, least of all for the last step. If the seed
+  reader often cannot see the reason, least of all for the last step. If the case
   completed, the process finished without the step, so the system left it out and it is
-  Skipped. If the seed did not start, or started and did not complete, something stopped
+  Skipped. If the case did not start, or started and did not complete, something stopped
   the process and it is Not reached.
 - Rejected or not built: leaving every reader to work out the reason. A reader that can
   see more, such as the other branch being taken on a process that did not complete,
@@ -182,9 +182,9 @@ built.
 - Rejected or not built: leaving it to the calculation, which raises and ends the whole
   read.
 
-### 2026-12-05: a response that is not in what a call returned is Skipped or Not reached, from the seed's two events
+### 2026-12-05: a response that is not in what a call returned is Skipped or Not reached, from the case's two events
 
-- Why: this names what the entry "every seed has two events" already changed. It
+- Why: this names what the entry "every case has two events" already changed. It
   replaces one sentence of the entry "what the measurement rules did not say": "A
   response missing from what a call returned is Not returned". The rest of that entry
   stands.
@@ -201,7 +201,7 @@ built.
   is left to finish; the calculation returns the number and an optional lower bound; the
   harness compares the number with the target, in one of two directions; a finer kind is a
   string on the response, counted in the report; the report is text; the example is over
-  whole numbers; a seed's started event is recorded when the harness sends the seed.
+  whole numbers; a case's started event is recorded when the harness sends the case.
 - Rejected or not built: a time-out and retries per kind of call, as the framework has
   them, which `docs/SPEC.md` lists under what is not built; a retry that counts a call
   as failed only for the responses some observation gathers.
@@ -233,11 +233,11 @@ built.
 
 - Why: The owner chose it. The example takes a file of outputs an agent returned for a set
   of tasks and does not run an agent, so it needs no key. The system under test is a
-  function that returns the output recorded for a seed. The eval-specific logic stays
+  function that returns the output recorded for a case. The eval-specific logic stays
   real: the readers, the check that the agent finished and the calculations. There are two
   separate evals on the same tasks, to show that the harness is general and only what is
   particular to an eval differs. The tasks and the outputs are made up and written by
-  hand, from a table of cases, so that the reads show several states and the counts can be
+  hand, from a table, so that the reads show several states and the counts can be
   worked out by hand. This settles the entry "the example will be a different one, not the
   pipeline over whole numbers".
 - Rejected or not built: a real agent with model calls, which needs a key and gives
@@ -289,3 +289,14 @@ built.
 - Rejected or not built: an email or forwarding address for reports, since the maintainer
   is one person; the Contributor Covenant, whose promise to investigate every report one
   person cannot keep.
+
+### 2026-12-13: a seed is renamed a case, short for test case
+
+- Why: the unit that goes into a read is what most evaluation tools call a test case or
+  a sample, and "case" can later hold the targets beside the input. `Seed` is `Case`,
+  its `payload` is `input`, and every name built on "seed" follows, such as
+  `Eval.cases`, `case_id` and `CaseStatus`. The earlier entries of this log were
+  written with "seed" and now say "case", so that the log reads in one term.
+- Rejected or not built: a second term, "case", for a seed with its targets, since
+  every case would hold one seed and the two would share an id; the class name
+  `TestCase`, which pytest takes for a group of tests in a test file.

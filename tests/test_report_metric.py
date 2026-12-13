@@ -14,7 +14,7 @@ from eval_harness.eval_definition import (
     Metric,
     PlannedObservation,
     at_least_complete_observations,
-    one_observation_per_seed_per_run,
+    one_observation_per_case_per_run,
 )
 from eval_harness.measurement_states import (
     Observation,
@@ -51,12 +51,12 @@ def observations_with(*states_of_each: tuple[ResponseState, ...]) -> list[Observ
     planned = []
     for number, states in enumerate(states_of_each, start=1):
         gathered = [
-            Response(ResponseAddress(1, f"seed-{number}", f"response-{position}"), state)
+            Response(ResponseAddress(1, f"case-{number}", f"response-{position}"), state)
             for position, state in enumerate(states)
         ]
         responses.update({response.address: response for response in gathered})
         planned.append(
-            PlannedObservation(f"seed-{number}", frozenset(r.address for r in gathered))
+            PlannedObservation(f"case-{number}", frozenset(r.address for r in gathered))
         )
     return list(assemble_observations(planned, responses))
 
@@ -102,7 +102,7 @@ def metric_with(
     return Metric(
         name="made-up",
         # The report is given observations, so the plan is not used in these tests.
-        plan_observations=one_observation_per_seed_per_run(["response-0"]),
+        plan_observations=one_observation_per_case_per_run(["response-0"]),
         calculate=calculate or RecordingCalculation(Estimate(0.5)),
         completeness_floor=floor,
         bar=bar,
@@ -110,7 +110,7 @@ def metric_with(
 
 
 def test_completeness_is_the_complete_share_of_all_the_planned_observations() -> None:
-    # The Absent ones stand for seeds the read never sent.
+    # The Absent ones stand for cases the read never sent.
     observations = observations_with(A_COMPLETE, A_DEGRADED, AN_ABSENT, AN_ABSENT)
 
     report = report_metric(metric_with(floor=0.2), observations)
@@ -170,8 +170,8 @@ def test_the_calculation_and_the_criteria_are_given_only_complete_observations()
 
     (given_to_calculation,) = calculate.given
     (given_to_criterion,) = is_met.given
-    assert [o.id for o in given_to_calculation] == ["seed-1", "seed-3"]
-    assert [o.id for o in given_to_criterion] == ["seed-1", "seed-3"]
+    assert [o.id for o in given_to_calculation] == ["case-1", "case-3"]
+    assert [o.id for o in given_to_criterion] == ["case-1", "case-3"]
     assert all(o.state is COMPLETE for o in given_to_calculation)
 
 
@@ -305,9 +305,9 @@ def test_response_failures_are_counted_for_each_of_the_four_failure_states() -> 
 
 
 def test_a_failed_response_gathered_by_two_observations_is_counted_once() -> None:
-    shared = Response(ResponseAddress(1, "seed-1", "a"), ERRORED, kind="refused")
-    first = Response(ResponseAddress(1, "seed-1", "b"), MALFORMED, kind="not a list")
-    second = Response(ResponseAddress(2, "seed-1", "b"), MALFORMED)
+    shared = Response(ResponseAddress(1, "case-1", "a"), ERRORED, kind="refused")
+    first = Response(ResponseAddress(1, "case-1", "b"), MALFORMED, kind="not a list")
+    second = Response(ResponseAddress(2, "case-1", "b"), MALFORMED)
     responses = {r.address: r for r in (shared, first, second)}
     planned = [
         PlannedObservation("first", frozenset({shared.address, first.address})),

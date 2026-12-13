@@ -8,6 +8,11 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- A seed is renamed a case, short for test case. `Seed` is `Case` and its `payload` is
+  `input`. Every name built on "seed" follows: `Eval.cases`, `case_id`, `CaseStatus`,
+  `case_statuses`, `case_status_counts`, `one_observation_per_case_per_run`, and
+  `cases_of` in the example. A read report's first line begins "Cases, over all runs".
+  The entries below keep the names their versions had.
 - An "At scale" section in `docs/SPEC.md`, with a short one in the README: what
   breaks first as the harness grows, the sign of it, and where each fix attaches.
 - A code of conduct, a contributing guide, a security policy, issue forms and a pull

@@ -1,4 +1,4 @@
-"""Rules 26 and 29: one whole read, an eval's own errors, and the seed status counts."""
+"""Rules 26 and 29: one whole read, an eval's own errors, and the case status counts."""
 
 from collections.abc import MutableMapping, Sequence
 from dataclasses import replace
@@ -8,6 +8,7 @@ import pytest
 
 from eval_harness.eval_definition import (
     Bar,
+    Case,
     Compared,
     Criterion,
     DidNotComeBack,
@@ -21,17 +22,16 @@ from eval_harness.eval_definition import (
     Reader,
     ReportedError,
     ResponseSpec,
-    Seed,
     at_least_complete_observations,
-    one_observation_per_seed_per_run,
+    one_observation_per_case_per_run,
 )
 from eval_harness.measurement_states import (
+    CaseStatus,
     Observation,
     Outcome,
     Response,
     ResponseAddress,
     ResponseState,
-    SeedStatus,
 )
 from eval_harness.report_metric import CountAndShare, MetricReport
 from eval_harness.run_read import ReadReport, run_read
@@ -43,14 +43,14 @@ MALFORMED = ResponseState.MALFORMED
 NOT_RETURNED = ResponseState.NOT_RETURNED
 NOT_REACHED = ResponseState.NOT_REACHED
 
-COMPLETED = SeedStatus.COMPLETED
-STARTED_NOT_COMPLETED = SeedStatus.STARTED_NOT_COMPLETED
-NOT_STARTED = SeedStatus.NOT_STARTED
+COMPLETED = CaseStatus.COMPLETED
+STARTED_NOT_COMPLETED = CaseStatus.STARTED_NOT_COMPLETED
+NOT_STARTED = CaseStatus.NOT_STARTED
 
 # Long enough for a call that returns at once, on a busy machine.
 SETTINGS = ReadSettings(time_out_seconds=5.0, retries=0)
 
-# What the made-up system returns for each seed: its findings by response name. The
+# What the made-up system returns for each case: its findings by response name. The
 # first gives a Complete observation of both responses, the second a Degraded one, and
 # the third an Absent one, because neither of its responses is present.
 ANSWERS: dict[str, dict[str, Finding]] = {
@@ -60,8 +60,8 @@ ANSWERS: dict[str, dict[str, Finding]] = {
 }
 
 
-def answer_from_the_table(seed: Seed) -> object:
-    return ANSWERS[seed.id]
+def answer_from_the_table(case: Case) -> object:
+    return ANSWERS[case.id]
 
 
 def found_under(name: str) -> Reader:
@@ -100,22 +100,22 @@ BAR = Bar(
 )
 BOTH = Metric(
     name="both responses",
-    plan_observations=one_observation_per_seed_per_run(["a", "b"]),
+    plan_observations=one_observation_per_case_per_run(["a", "b"]),
     calculate=share_whose_a_is_one,
     completeness_floor=0.3,
     bar=BAR,
 )
 # The same responses give this metric other observations: it gathers only "a", so the
-# seed whose "b" was refused is Complete for it.
+# case whose "b" was refused is Complete for it.
 ONLY_A = Metric(
     name="only a",
-    plan_observations=one_observation_per_seed_per_run(["a"]),
+    plan_observations=one_observation_per_case_per_run(["a"]),
     calculate=share_whose_a_is_one,
     completeness_floor=0.9,
 )
 EVAL = Eval(
     name="made-up",
-    seeds=tuple(Seed(seed_id, payload=None) for seed_id in ANSWERS),
+    cases=tuple(Case(case_id, input=None) for case_id in ANSWERS),
     runs=1,
     responses=(ResponseSpec("a", found_under("a")), ResponseSpec("b", found_under("b"))),
     process_completed=answered_b,
@@ -139,12 +139,12 @@ def test_a_read_with_a_complete_a_degraded_and_an_absent_observation_reports_all
     assert report == ReadReport(
         eval_name="made-up",
         responses={response.address: response for response in responses},
-        seed_statuses={
+        case_statuses={
             (1, "all-there"): COMPLETED,
             (1, "b-refused"): COMPLETED,
             (1, "a-lost"): STARTED_NOT_COMPLETED,
         },
-        seed_status_counts={NOT_STARTED: 0, STARTED_NOT_COMPLETED: 1, COMPLETED: 2},
+        case_status_counts={NOT_STARTED: 0, STARTED_NOT_COMPLETED: 1, COMPLETED: 2},
         metric_reports=(
             MetricReport(
                 metric_name="both responses",
@@ -234,21 +234,21 @@ def test_an_error_raised_by_the_evals_own_code_ends_the_read_with_that_error(
         run_read(evaluation, answer_from_the_table, SETTINGS)
 
 
-def test_the_seed_status_counts_cover_every_seed_in_every_run() -> None:
-    seeds_sent: list[str] = []
+def test_the_case_status_counts_cover_every_case_in_every_run() -> None:
+    cases_sent: list[str] = []
 
-    def system(seed: Seed) -> object:
-        seeds_sent.append(seed.id)
-        return ANSWERS[seed.id]
+    def system(case: Case) -> object:
+        cases_sent.append(case.id)
+        return ANSWERS[case.id]
 
     evaluation = replace(EVAL, runs=2)
-    # Stopped after the first seed of the second run: two seeds are never sent.
-    report = run_read(evaluation, system, SETTINGS, lambda: len(seeds_sent) == 4)
+    # Stopped after the first case of the second run: two cases are never sent.
+    report = run_read(evaluation, system, SETTINGS, lambda: len(cases_sent) == 4)
 
-    assert report.seed_status_counts == {
+    assert report.case_status_counts == {
         NOT_STARTED: 2,
         STARTED_NOT_COMPLETED: 1,
         COMPLETED: 3,
     }
-    assert sum(report.seed_status_counts.values()) == len(EVAL.seeds) * 2
-    assert not isinstance(report.seed_status_counts, MutableMapping)
+    assert sum(report.case_status_counts.values()) == len(EVAL.cases) * 2
+    assert not isinstance(report.case_status_counts, MutableMapping)

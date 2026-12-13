@@ -3,11 +3,11 @@
   <title id="title">One read: the steps of run_read, the system under test and the
     swap points</title>
   <desc id="desc">run_read goes through four steps and then the output. Plan fixes each
-    metric's planned observations. Collect sends each seed to the system under test in
+    metric's planned observations. Collect sends each case to the system under test in
     each run and reads what came back. Assemble gives each observation a state. Report
     gives each metric an outcome. The system under test is outside the harness and runs
-    its own process: a seed goes in and what came back goes to the readers. The system
-    under test, the seeds, the stop check and the output are swap points.</desc>
+    its own process: a case goes in and what came back goes to the readers. The system
+    under test, the cases, the stop check and the output are swap points.</desc>
 
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7"
@@ -49,7 +49,7 @@
 
   <path class="flow" d="M270 208 L270 130" marker-end="url(#arrow)"/>
   <path class="flow" d="M330 128 L330 206" marker-end="url(#arrow)"/>
-  <text class="note" text-anchor="end" x="262" y="172">a seed</text>
+  <text class="note" text-anchor="end" x="262" y="172">a case</text>
   <text class="note" x="338" y="172">what came back</text>
 
   <!-- The steps of a read -->
@@ -60,7 +60,7 @@
   <text class="function mono" x="110" y="268">plan_read</text>
   <rect class="box" x="220" y="208" width="160" height="72" rx="6"/>
   <text class="name" x="300" y="232">Collect</text>
-  <text class="what" x="300" y="250">sends each seed, each run</text>
+  <text class="what" x="300" y="250">sends each case, each run</text>
   <text class="function mono" x="300" y="268">collect_responses</text>
   <rect class="box" x="410" y="208" width="160" height="72" rx="6"/>
   <text class="name" x="490" y="232">Assemble</text>
@@ -82,8 +82,8 @@
   <!-- Swap points of the steps -->
   <line class="swap-link" x1="110" y1="280" x2="110" y2="300"/>
   <rect class="swap" x="30" y="300" width="160" height="42" rx="4"/>
-  <text class="swap-name" x="110" y="317">swap point: the seeds</text>
-  <text class="swap-constant mono" x="110" y="333">Eval.seeds</text>
+  <text class="swap-name" x="110" y="317">swap point: the cases</text>
+  <text class="swap-constant mono" x="110" y="333">Eval.cases</text>
   <line class="swap-link" x1="300" y1="280" x2="300" y2="300"/>
   <rect class="swap" x="220" y="300" width="160" height="42" rx="4"/>
   <text class="swap-name" x="300" y="317">swap point: the stop check</text>
