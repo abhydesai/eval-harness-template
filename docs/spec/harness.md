@@ -769,7 +769,8 @@ The eval of the judge
     the two shares of right, of the verdicts and of the labels, plus the product of
     the two shares of wrong. It is 1 for full agreement, 0 for chance and -1 for a
     judge that is always the other way on even labels. The kappa metric is Not
-    qualified when the Complete pairs have one label only, since the agreement by
-    chance can then be the whole. A verdict that is not true or false is Malformed,
-    and one that is not there is Not reached. The kappa is worked out in whole
-    numbers with one division, so a kappa equal to the target meets the bar.
+    qualified when its completeness is at or above the floor and the Complete pairs
+    have one label only, since the agreement by chance can then be the whole. A
+    verdict that is not true or false is Malformed, and one that is not there is Not
+    reached. The kappa is worked out in whole numbers with one division, so a kappa
+    equal to the target meets the bar.
