@@ -94,9 +94,19 @@ class Estimate:
 
 Calculate = Callable[[Sequence[Observation]], Estimate]  # Complete observations only
 
-# It grades one Complete observation and returns its score, such as 1.0 for a pass and
-# 0.0 for a fail. The metric's number is then the mean of the scores.
-Scorer = Callable[[Observation], float]
+
+@dataclass(frozen=True)
+class Score:
+    """What a scorer gives one observation: its score, and the reason for it."""
+
+    number: float
+    reason: str | None = None
+
+
+# It grades one Complete observation: 1.0 for a pass and 0.0 for a fail, or a number
+# between. It returns the score alone or a `Score` that holds the reason too. The
+# metric's number is then the mean of the scores.
+Scorer = Callable[[Observation], Score | float]
 
 
 @dataclass(frozen=True)

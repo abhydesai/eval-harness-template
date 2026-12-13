@@ -28,7 +28,8 @@ any other program. Nothing in the project belongs to one kind of system or one d
 - **A state for every response.** Each response the evaluation names ends in one of six
   states, so a response that failed or was never reached is counted, not left out.
 - **A scorer per metric.** A scorer grades one observation, and the metric's number is
-  the mean of the scores. The report keeps each score, so it shows which cases failed.
+  the mean of the scores. The report keeps each score and the reason the scorer gave,
+  so it shows which cases failed and why.
 - **A number only when the data allows it.** Each metric has a completeness floor. The
   report says whether the metric gets a number and how the number stands against its
   target.
@@ -111,8 +112,8 @@ Metric: tool calls that match
   Score of each Complete observation:
     weather-in-lisbon, run 1: 1.000
     weather-on-the-day-of-the-team-lunch, run 1: 1.000
-    train-fare-in-dollars, run 1: 0.000
-    two-hundred-euros-in-pounds, run 1: 0.000
+    train-fare-in-dollars, run 1: 0.000, a call differs from the expected one
+    two-hundred-euros-in-pounds, run 1: 0.000, 2 calls made, 1 expected
     days-in-two-weeks, run 1: 1.000
     book-a-flight-to-madrid, run 1: 1.000
 
@@ -150,15 +151,16 @@ Metric: final answers that are right
   Score of each Complete observation:
     weather-in-lisbon, run 1: 1.000
     weather-on-the-day-of-the-team-lunch, run 1: 1.000
-    train-fare-in-dollars, run 1: 0.000
+    train-fare-in-dollars, run 1: 0.000, the answer does not give the expected answer
     two-hundred-euros-in-pounds, run 1: 1.000
     days-in-two-weeks, run 1: 1.000
     book-a-flight-to-madrid, run 1: 1.000
     date-of-the-dentist-appointment, run 1: 1.000
 ```
 
-The scores show which tasks failed. The tool calls of `two-hundred-euros-in-pounds` do
-not match and its answer is right, and `train-fare-in-dollars` fails in both.
+The scores show which tasks failed, and the reasons say why. The agent made a call it
+did not need in `two-hundred-euros-in-pounds` and its answer is right, and
+`train-fare-in-dollars` fails in both.
 
 The two evaluations count the same recorded outputs differently. In one task a tool
 reported an error and the agent stopped: its tool calls are Errored, and its answer is
@@ -187,7 +189,8 @@ outcome. `example/tool_call_accuracy_eval.py` is a whole one in one short file.
 A scorer is given one Complete observation, with what its case expects, and returns its
 score, such as true for a pass and false for a fail. The metric's number is the mean of the scores. The harness
 calls the scorer only when the metric's outcome is Evaluable, and the report keeps the
-score of each observation.
+score of each observation. A scorer can return a `Score` in place of the number alone,
+with the reason for the score, and the report keeps the reason too.
 
 A metric whose number is not a mean of scores, such as one with an interval, has a
 calculation in place of the scorer: `calculate`, a function that is given all the

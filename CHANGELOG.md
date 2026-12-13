@@ -8,6 +8,9 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- A scorer can return a `Score`, which holds the number and the reason for it.
+  `MetricReport.score_reasons` keeps the reasons by observation id, and the text
+  report prints a reason after its score. The example's scorers say why a task failed.
 - A case holds what is expected of it: `Case.expected`. The harness takes it off the
   case it gives the system under test, and puts it on each observation as
   `Observation.expected`, by case id, for the scorer. `assemble_observations` takes

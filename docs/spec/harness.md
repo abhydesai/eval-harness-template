@@ -143,7 +143,14 @@ class Estimate:
 
 Calculate = Callable[[Sequence[Observation]], Estimate]  # Complete observations only
 
-Scorer = Callable[[Observation], float]  # one Complete observation, and its score
+
+class Score:
+    number: float
+    reason: str | None = None
+
+
+# One Complete observation, and its score alone or with the reason for it
+Scorer = Callable[[Observation], Score | float]
 
 
 class Criterion:
@@ -317,6 +324,7 @@ class MetricReport:
     lower_bound: float | None  # only when Evaluable and the calculation gave one
     against_target: str | None  # the bar's words; only when Evaluable with a bar
     scores: Mapping[str, float]  # by observation id; only when Evaluable with a scorer
+    score_reasons: Mapping[str, str]  # by observation id; where the scorer gave one
     completeness: float
     completeness_floor: float
     planned_count: int
@@ -571,5 +579,7 @@ Scores
 30. A metric with a scorer and a calculation, or with neither, is refused before any
     call. For an Evaluable metric with a scorer, `scores` holds the score of each
     Complete observation by its id, and `number` is their mean. A scorer that returns
-    true or false gives 1 or 0. `scores` is empty for a metric with a calculation, and
+    true or false gives 1 or 0. A scorer that returns a `Score` with a reason has
+    the reason kept in `score_reasons` by the same id, and the text report prints it
+    after the score. `scores` is empty for a metric with a calculation, and
     for a metric that is not Evaluable.

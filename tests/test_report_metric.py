@@ -14,6 +14,7 @@ from eval_harness.eval_definition import (
     Estimate,
     Metric,
     PlannedObservation,
+    Score,
     at_least_complete_observations,
     one_observation_per_case_per_run,
 )
@@ -420,11 +421,34 @@ def test_the_mean_of_scores_is_not_moved_by_rounding_as_they_are_added() -> None
     assert (report.number, report.against_target) == (0.1, "meets it")
 
 
+def test_a_reason_a_scorer_gives_is_kept_beside_its_score() -> None:
+    observations = observations_with(A_COMPLETE, A_COMPLETE, A_COMPLETE)
+    verdicts = {"case-1": Score(1.0), "case-2": Score(0.0, "too long"), "case-3": 0.5}
+
+    def scorer(complete_observation: Observation) -> Score | float:
+        return verdicts[complete_observation.id]
+
+    metric = Metric(
+        name="made-up",
+        plan_observations=one_observation_per_case_per_run(["response-0"]),
+        scorer=scorer,
+        completeness_floor=0.5,
+    )
+
+    report = report_metric(metric, observations)
+
+    assert report.scores == {"case-1": 1.0, "case-2": 0.0, "case-3": 0.5}
+    # Only the score that came with a reason has one.
+    assert report.score_reasons == {"case-2": "too long"}
+    assert report.number == 0.5
+    assert not isinstance(report.score_reasons, MutableMapping)
+
+
 def test_a_metric_with_a_calculation_has_no_scores() -> None:
     report = report_metric(metric_with(), observations_with(A_COMPLETE))
 
     assert report.outcome is EVALUABLE
-    assert report.scores == {}
+    assert (report.scores, report.score_reasons) == ({}, {})
 
 
 def test_a_metric_with_no_planned_observation_is_refused() -> None:

@@ -20,7 +20,7 @@ the answer.
 | Response | One named output a call returns, in one state. A response can hold a list, and the list can be empty |
 | Observation | The set of responses a metric gathers into one unit of its number. The metric names which responses it gathers |
 | Assembly | The step at the end of a read that gathers, for each observation, the responses the metric requires, and sets the observation's state from their states. It does not change any response's state |
-| Scorer | A function that grades one Complete observation and returns its score, such as 1 for a pass and 0 for a fail |
+| Scorer | A function that grades one Complete observation and returns its score, such as 1 for a pass and 0 for a fail. It can give the reason for the score with it |
 | Metric | One number an eval computes from what a read's runs return, with its own target and completeness floor. It is the mean of a scorer's scores, or what a calculation over all the Complete observations returns |
 | Target | The value a metric's number is compared with |
 | Outcome | Whether a read gives one metric a number |
@@ -238,7 +238,7 @@ For each metric:
 - The metric's number, when the outcome is Evaluable, computed from the Complete
   observations.
 - The score of each Complete observation, when the outcome is Evaluable and the metric
-  has a scorer.
+  has a scorer, with the reason for the score when the scorer gave one.
 - The outcome.
 - The number against its target, when the outcome is Evaluable and the metric has a
   bar, in the words the bar sets.

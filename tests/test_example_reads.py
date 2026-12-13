@@ -108,6 +108,11 @@ def test_the_tool_call_read_gives_the_counts_worked_out_by_hand() -> None:
         "train-fare-in-dollars, run 1",
         "two-hundred-euros-in-pounds, run 1",
     }
+    # A wrong parameter in one, and a call that was not needed in the other.
+    assert metric.score_reasons == {
+        "train-fare-in-dollars, run 1": "a call differs from the expected one",
+        "two-hundred-euros-in-pounds, run 1": "2 calls made, 1 expected",
+    }
     assert_seven_cases_completed(report)
 
 
@@ -187,6 +192,9 @@ def test_the_end_result_read_gives_the_counts_worked_out_by_hand() -> None:
     metric = report.metric_reports[0]
     assert metric.outcome is Outcome.EVALUABLE
     assert metric.number == 6 / 7
+    assert metric.score_reasons == {
+        "train-fare-in-dollars, run 1": "the answer does not give the expected answer"
+    }
     assert metric.against_target == "at or above the target of 0.8"
     assert (metric.completeness, metric.planned_count, metric.complete_count) == (
         0.875,
@@ -248,8 +256,14 @@ def test_the_text_of_a_report_gives_a_number_only_to_an_evaluable_metric() -> No
     assert "Outcome: Evaluable" in evaluable_text
     assert "Number: 0.667" in evaluable_text
     assert "Against its target: below the target of 0.8" in evaluable_text
-    # The case and its score, and not the indentation or the number of decimal places.
-    assert re.search(r"train-fare-in-dollars, run 1: 0(\.0+)?\b", evaluable_text)
+    # The case, its score and its reason, and not the indentation or the number of
+    # decimal places. A score of 1 has no reason after it.
+    assert re.search(
+        r"train-fare-in-dollars, run 1: 0(\.0+)?, a call differs from the expected one$",
+        evaluable_text,
+        re.MULTILINE,
+    )
+    assert re.search(r"weather-in-lisbon, run 1: 1(\.0+)?$", evaluable_text, re.MULTILINE)
     assert "Score of each" not in ineligible_text
     assert "Outcome: Ineligible" in ineligible_text
     assert "Number" not in ineligible_text
