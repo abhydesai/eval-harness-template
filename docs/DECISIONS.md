@@ -301,3 +301,19 @@ built.
 - Rejected or not built: a second term, "case", for a seed with its targets, since
   every case would hold one seed and the two would share an id; the class name
   `TestCase`, which pytest takes for a group of tests in a test file.
+
+### 2026-12-13: a metric has a scorer, and the report keeps the score of each observation
+
+- Why: an eval is commonly described in four parts, a case, a scorer, an aggregate and
+  a decision, and the harness had no scorer. A metric's calculation both graded each
+  observation and averaged the grades, so a report could not say which cases failed,
+  and each calculation of the example repeated the same loop. A scorer grades one
+  Complete observation, the harness takes the mean of the scores as the number, and
+  `MetricReport.scores` holds each score by observation id. The other three parts were
+  there under other names: the case with its responses, the metric's number, and the
+  bar.
+- Rejected or not built: removing `calculate`, which stays for a number that is not a
+  mean of scores, such as one with an interval; a metric with both, since the number
+  would have two sources; an aggregate other than the mean for a scorer, which
+  `calculate` already covers; scores for a metric that is not Evaluable, since the
+  rules give such a metric no number.

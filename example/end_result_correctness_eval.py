@@ -6,7 +6,6 @@ from eval_harness.eval_definition import (
     Bar,
     Compared,
     Direction,
-    Estimate,
     Eval,
     Finding,
     Here,
@@ -46,14 +45,11 @@ def end_result_correctness_eval(
     """Build the eval: one metric, the share of tasks whose final answer is right."""
     expected_answers = {task.id: task.expected_answer for task in tasks}
 
-    def share_that_are_right(complete_observations: Sequence[Observation]) -> Estimate:
-        right = 0
-        for observation in complete_observations:
-            # Each observation gathers the one response this eval names.
-            (response,) = observation.responses.values()
-            expected = expected_answers[response.address.case_id]
-            right += _is_right(response, expected, answer_matches)
-        return Estimate(right / len(complete_observations))
+    def answer_is_right(complete_observation: Observation) -> float:
+        # Each observation gathers the one response this eval names.
+        (response,) = complete_observation.responses.values()
+        expected = expected_answers[response.address.case_id]
+        return _is_right(response, expected, answer_matches)
 
     return Eval(
         name="end result correctness",
@@ -65,7 +61,7 @@ def end_result_correctness_eval(
             Metric(
                 name="final answers that are right",
                 plan_observations=one_observation_per_case_per_run([FINAL_ANSWER]),
-                calculate=share_that_are_right,
+                scorer=answer_is_right,
                 completeness_floor=0.8,
                 bar=Bar(
                     target=0.8,

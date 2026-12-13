@@ -9,7 +9,6 @@ from eval_harness.eval_definition import (
     Bar,
     Compared,
     Direction,
-    Estimate,
     Eval,
     Finding,
     Here,
@@ -61,14 +60,11 @@ def tool_call_accuracy_eval(tasks: Sequence[AgentTask]) -> Eval:
     """Build the eval: the share of tasks whose tool calls match, and one per tool."""
     expected_calls = {task.id: list(task.expected_tool_calls) for task in tasks}
 
-    def share_whose_calls_match(complete_observations: Sequence[Observation]) -> Estimate:
-        matching = 0
-        for observation in complete_observations:
-            # Each observation gathers the one response this eval names.
-            (response,) = observation.responses.values()
-            # The same calls in the same order, each with the same parameters.
-            matching += response.value == expected_calls[response.address.case_id]
-        return Estimate(matching / len(complete_observations))
+    def calls_match(complete_observation: Observation) -> float:
+        # Each observation gathers the one response this eval names.
+        (response,) = complete_observation.responses.values()
+        # The same calls in the same order, each with the same parameters.
+        return response.value == expected_calls[response.address.case_id]
 
     return Eval(
         name="tool call accuracy",
@@ -80,7 +76,7 @@ def tool_call_accuracy_eval(tasks: Sequence[AgentTask]) -> Eval:
             Metric(
                 name="tool calls that match",
                 plan_observations=one_observation_per_case_per_run([TOOL_CALLS]),
-                calculate=share_whose_calls_match,
+                scorer=calls_match,
                 completeness_floor=0.7,
                 bar=Bar(
                     target=0.8,
@@ -102,21 +98,16 @@ def _metric_of_a_tool(tool: str, expected_calls: dict[str, list[object]]) -> Met
         task_id for task_id, calls in expected_calls.items() if _calls_to(tool, calls)
     )
 
-    def share_whose_calls_to_the_tool_match(
-        complete_observations: Sequence[Observation],
-    ) -> Estimate:
-        matching = 0
-        for observation in complete_observations:
-            (response,) = observation.responses.values()
-            expected = expected_calls[response.address.case_id]
-            # Calls to other tools are left out on both sides, the unneeded ones too.
-            matching += _calls_to(tool, response.value) == _calls_to(tool, expected)
-        return Estimate(matching / len(complete_observations))
+    def calls_to_the_tool_match(complete_observation: Observation) -> float:
+        (response,) = complete_observation.responses.values()
+        expected = expected_calls[response.address.case_id]
+        # Calls to other tools are left out on both sides, the unneeded ones too.
+        return _calls_to(tool, response.value) == _calls_to(tool, expected)
 
     return Metric(
         name=f"calls to {tool} that match",
         plan_observations=_one_observation_per_run_for(tasks_that_expect_it),
-        calculate=share_whose_calls_to_the_tool_match,
+        scorer=calls_to_the_tool_match,
         completeness_floor=FLOOR_OF_A_TOOL,
     )
 

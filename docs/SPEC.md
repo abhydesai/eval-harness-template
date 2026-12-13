@@ -52,8 +52,8 @@ Built, with the checks and the CI workflow:
   `read_responses.py`.
 - The loop over runs and cases, with the retries and the stop, in
   `collect_responses.py`.
-- One metric's report, in `report_metric.py`: completeness, the outcome, the number,
-  the comparison with the target and the counts.
+- One metric's report, in `report_metric.py`: completeness, the outcome, the score of
+  each Complete observation, the number, the comparison with the target and the counts.
 - The one entry point, in `run_read.py`, which returns a read's report.
 - A read report as text, in `render_read_report.py`.
 - The example, in `example/`: two evals of an agent's recorded outputs, one of its tool
@@ -68,7 +68,7 @@ Seven terms are used below, and `docs/spec/measurement-rules.md` defines all of 
 eval is a set of metrics with the cases and the runs they use. A case is one test case:
 one input. A run is one pass over the cases. A read is one execution of an eval: all its
 runs. A response is one named output of the system for one case in one run. An
-observation is the set of responses a metric gathers into one unit of its calculation. A
+observation is the set of responses a metric gathers into one unit of its number. A
 metric is one number computed from observations.
 
 The system under test runs its own process. The harness does not run the system's steps
@@ -86,12 +86,13 @@ path:
    failed response is sent again, up to the read's number of retries.
 3. Assemble. For each planned observation, the harness gathers its responses and gives
    the observation one of three states from their states.
-4. Report. For each metric, the harness works out completeness, decides the outcome,
-   asks the author's calculation for a number only when the outcome allows one, and
-   compares the number with the target.
+4. Report. For each metric, the harness works out completeness and decides the outcome.
+   Only when the outcome allows a number, it asks the author's scorer for the score of
+   each Complete observation and takes their mean, or asks the author's calculation
+   for the number. It then compares the number with the target.
 
 An observation has no order. Its state comes from the states of its responses alone, and
-a calculation reads the responses by name.
+a scorer or a calculation reads the responses by name.
 
 ![One read: the steps of run_read, the system under test and the swap points](images/architecture.svg)
 
@@ -110,6 +111,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | A stop check, so a read can end early and the rest is Not reached | Core |
 | Assembly of observations into Complete, Degraded and Absent | Core |
 | Completeness against each metric's floor, and the three outcomes | Core |
+| A scorer per metric, which grades one Complete observation, with the number as the mean of the scores and each score in the report. A calculation over all the Complete observations in its place, for a number that is not a mean | Core |
 | A bar: a target, what is compared with it, the direction, the data criteria and its words | Core |
 | A report per metric with every line the measurement rules list | Core |
 | An example with two evals on one set of recorded outputs of an agent, which the tests run with no network and no key | Core |
@@ -129,7 +131,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | A comparison on the upper bound of an interval | `Estimate` and `Bar`. The rules name only the lower bound |
 | Counting a problem once, at the step where it began | A function that takes a `ReadReport` and a map of the system's own process |
 | A method for the interval, such as resampling | Inside an eval's calculation, which returns the lower bound |
-| A judge that calls a model API, or any scoring that calls a service | Inside an eval's calculation, as the example's entailment check is, or a further kind of call |
+| A judge that calls a model API, or any scoring that calls a service | Inside an eval's scorer, as the example's entailment check is, or a further kind of call |
 | Calls in parallel | The loop in `collect_responses` |
 | A wait between retries | The retry loop in `collect_responses` |
 | Stopping a call that has passed its time-out | `call_with_time_out`. The built one stops waiting and the call runs on |
@@ -158,8 +160,8 @@ design.
 | A call that passes its time-out keeps running | Slow calls, and calls that hang | More responses are Not returned with the kind `time-out` in the report, while the system is still working on calls the harness has stopped waiting for and the next case or a retry starts beside them | Stopping a call that has passed its time-out. A longer time-out lets slow calls return, and makes the first row's longest read longer | `call_with_time_out`, a change to the code: the built one runs the call on a daemon thread and stops waiting. `SystemUnderTest` gives no way to stop a call, so the system's function needs one too. The time-out is a setting, `ReadSettings.time_out_seconds` |
 | Retries multiply the calls to a failing system | The share of calls that fail, and the time and cost of each call. A failed call is sent again whole, at once, with the full time-out | The system's own logs show up to 1 + `retries` calls for one case in one run. The report keeps only the last attempt, so its failure counts do not show the calls made | A wait between retries, and `retries` set to what the failures allow | The retry loop in `collect_responses`, a change to the code. `ReadSettings.retries` is a setting |
 | Nothing ends a read before its last case | Calls, and the time and cost of each | The read runs on until its last case, and nothing is reported until then | A stop check that says stop at a deadline or on an operator's signal. Cases not sent are Not reached and count against completeness, the share of planned observations that are Complete, so a stopped read can leave a metric with no number (Ineligible) | A new implementation of `StopCheck`, in place of `never_stop`. It takes no arguments, so it holds its own clock or signal. It is asked before each case and each retry, so a call already sent runs to its end or its time-out |
-| A long read is lost whole | The time and cost of a read. An error in the eval's own code, such as a reader or a calculation, ends the read, and a calculation runs after every call is made | A traceback and no report. A stopped read cannot be continued, and a new read sends every case again | Saving each call's responses as they come, and a read that continues a stopped one from them. The saving function of the second row lets a new read skip the calls it has saved | `collect_responses`, a change to the code |
-| The example's check of answers holds up the report | Answers to judge in the correctness eval, which grow with cases and runs. With the replay as built, whose calls return at once, this is the first break | After the calls are done, the second report waits while the entailment model judges each answer on the CPU, one model pass per answer | A faster check of an answer, such as the model on a GPU, or a judge that calls a service | A new implementation of `AnswerMatches`, the example's swap point. It takes one pair of answers, so judging answers in batches is a change to the eval's calculation, `share_that_are_right` |
+| A long read is lost whole | The time and cost of a read. An error in the eval's own code, such as a reader or a scorer, ends the read, and a scorer runs after every call is made | A traceback and no report. A stopped read cannot be continued, and a new read sends every case again | Saving each call's responses as they come, and a read that continues a stopped one from them. The saving function of the second row lets a new read skip the calls it has saved | `collect_responses`, a change to the code |
+| The example's check of answers holds up the report | Answers to judge in the correctness eval, which grow with cases and runs. With the replay as built, whose calls return at once, this is the first break | After the calls are done, the second report waits while the entailment model judges each answer on the CPU, one model pass per answer | A faster check of an answer, such as the model on a GPU, or a judge that calls a service | A new implementation of `AnswerMatches`, the example's swap point. It takes one pair of answers, so judging answers in batches needs a calculation in place of the eval's scorer, `answer_is_right`, which is given one observation |
 | Reports are compared by reading them | Evals, metrics per eval, and reads over time. The example's tool call eval has one metric per tool | One text report per eval. A change since the last read is found by reading both | A saved read as JSON, a comparison of two reads, and a stored baseline with a check that fails on a regression | A function that takes a `ReadReport`, beside `render_read_report`, the output swap point |
 | A read's responses outgrow memory | Cases, runs, responses per call, and the size of each response's value. `Collected` and `ReadReport` hold every response with its value | The process's memory grows through the read, and can run out before any report | Readers keep in `Here`, what a reader reports for a response that is there, only what the calculation needs, and cases hold references in place of large inputs. Past that, responses kept outside memory | The eval's readers and the code that builds `Eval.cases`, with no change to the harness. Keeping responses outside memory changes `collect_responses`, `assemble_observations` and `ReadReport` |
 

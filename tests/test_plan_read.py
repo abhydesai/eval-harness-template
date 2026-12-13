@@ -82,6 +82,8 @@ def test_a_valid_eval_is_planned_with_one_observation_per_case_per_run() -> None
         {"metrics": (metric_named("m", completeness_floor=1.2),)},
         {"metrics": (metric_named("m", completeness_floor=-0.1),)},
         {"metrics": (metric_named("m", plan_observations=plans()),)},
+        {"metrics": (metric_named("m", calculate=None),)},
+        {"metrics": (metric_named("m", scorer=lambda complete_observation: 1.0),)},
     ],
     ids=[
         "no run",
@@ -93,6 +95,8 @@ def test_a_valid_eval_is_planned_with_one_observation_per_case_per_run() -> None
         "a floor above 1",
         "a floor below 0",
         "a metric that plans no observation",
+        "a metric with no scorer and no calculation",
+        "a metric with a scorer and a calculation",
     ],
 )
 def test_an_eval_that_breaks_a_rule_is_refused(broken: dict[str, object]) -> None:
