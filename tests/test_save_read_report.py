@@ -164,6 +164,12 @@ class Answer(StrEnum):
     YES = "yes"
 
 
+LIST_THAT_HOLDS_ITSELF: list[object] = []
+LIST_THAT_HOLDS_ITSELF.append(LIST_THAT_HOLDS_ITSELF)
+DICT_THAT_HOLDS_ITSELF: dict[str, object] = {}
+DICT_THAT_HOLDS_ITSELF["self"] = {"deeper": DICT_THAT_HOLDS_ITSELF}
+
+
 @pytest.mark.parametrize(
     "value",
     [
@@ -174,6 +180,8 @@ class Answer(StrEnum):
         {"deep": [object()]},
         # It equals the text "yes", and would read back as that text.
         {"answer": Answer.YES},
+        LIST_THAT_HOLDS_ITSELF,
+        DICT_THAT_HOLDS_ITSELF,
     ],
 )
 def test_a_value_that_is_not_a_json_value_is_refused_by_its_response(
@@ -181,6 +189,15 @@ def test_a_value_that_is_not_a_json_value_is_refused_by_its_response(
 ) -> None:
     with pytest.raises(ValueError, match="'answer' of the case 'a case' in run 1"):
         read_report_to_json(report_with_the_value(value))
+
+
+def test_a_value_that_holds_one_list_in_two_places_is_saved() -> None:
+    shared = ["yes"]
+    report = report_with_the_value({"first": shared, "second": shared})
+
+    saved = read_report_from_json(read_report_to_json(report))
+
+    assert list(saved.responses.values()) == list(report.responses.values())
 
 
 def test_the_counts_of_the_case_statuses_are_counted_again_on_reading() -> None:

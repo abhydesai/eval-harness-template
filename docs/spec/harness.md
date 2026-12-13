@@ -680,8 +680,9 @@ A saved read
     value is saved as it is, so it must be a JSON value that reads back as it is:
     none, true or false, a finite number, text, a list of such values, or a dict of
     them with text keys, each of exactly that type. A tuple, a key that is not text,
-    a number that is not finite, a member of an enum and any other object are
-    refused with a `ValueError` that names the response. An eval's reader is the
+    a number that is not finite, a member of an enum, a list or a dict that holds
+    itself and any other object are refused with a `ValueError` that names the
+    response. An eval's reader is the
     place to turn a value into a JSON value. A metric's number, lower bound and
     scores must be finite, and a report with one that is not is refused with a
     `ValueError`. Text whose `format` is not the number 1 is refused, true included.

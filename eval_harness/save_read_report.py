@@ -73,7 +73,12 @@ def read_report_from_json(text: str) -> ReadReport:
 
 def _response_to_json(response: Response) -> dict[str, Any]:
     address = response.address
-    if not _is_json_value(response.value):
+    try:
+        is_json_value = _is_json_value(response.value)
+    except RecursionError:
+        # A list or a dict that holds itself, or one nested deeper than Python follows.
+        is_json_value = False
+    if not is_json_value:
         raise ValueError(
             f"the value of the response {address.name!r} of the case "
             f"{address.case_id!r} in run {address.run} is not a JSON value"
