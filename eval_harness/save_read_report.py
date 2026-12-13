@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Mapping
+from math import isfinite
 from types import MappingProxyType
 from typing import Any
 
@@ -23,7 +24,8 @@ def read_report_to_json(report: ReadReport) -> str:
     """Give the read report as JSON text, which `read_report_from_json` reads back.
 
     A response's value is saved as it is, so it must be a JSON value: none, true or
-    false, a number, text, a list of JSON values, or a dict of them with text keys.
+    false, a finite number, text, a list of JSON values, or a dict of them with text
+    keys. A metric's number, lower bound and scores must be finite too.
     """
     saved = {
         "format": FORMAT,
@@ -36,7 +38,7 @@ def read_report_to_json(report: ReadReport) -> str:
         ],
         "metric_reports": [_metric_report_to_json(m) for m in report.metric_reports],
     }
-    # A number that is not finite, in a score or a value, is refused: JSON has none.
+    # A number that is not finite, in a metric's report, is refused: JSON has none.
     return json.dumps(saved, indent=2, allow_nan=False)
 
 
@@ -47,7 +49,9 @@ def read_report_from_json(text: str) -> ReadReport:
     what this module wrote: a missing key or an unknown state raises as Python does.
     """
     saved = json.loads(text)
-    if not isinstance(saved, dict) or saved.get("format") != FORMAT:
+    # True equals 1 in Python, so the type is checked as well as the number.
+    is_this_format = isinstance(saved, dict) and type(saved.get("format")) is int
+    if not is_this_format or saved["format"] != FORMAT:
         raise ValueError(f"the text is not a saved read of format {FORMAT}")
     responses = [_response_from_json(response) for response in saved["responses"]]
     case_statuses = {
@@ -68,7 +72,7 @@ def read_report_from_json(text: str) -> ReadReport:
 
 def _response_to_json(response: Response) -> dict[str, Any]:
     address = response.address
-    if not _reads_back_equal(response.value):
+    if not _is_json_value(response.value):
         raise ValueError(
             f"the value of the response {address.name!r} of the case "
             f"{address.case_id!r} in run {address.run} is not a JSON value"
@@ -83,12 +87,21 @@ def _response_to_json(response: Response) -> dict[str, Any]:
     }
 
 
-def _reads_back_equal(value: object) -> bool:
-    # A tuple reads back as a list and a number key as text, so neither is equal.
-    try:
-        return bool(json.loads(json.dumps(value, allow_nan=False)) == value)
-    except (TypeError, ValueError):
-        return False
+def _is_json_value(value: object) -> bool:
+    """Whether the value reads back from JSON text as it is, with the same types."""
+    # The types are compared exactly. A tuple would read back as a list, and a
+    # member of an enum of text as plain text.
+    if value is None or type(value) in (bool, int, str):
+        return True
+    if type(value) is float:
+        return isfinite(value)
+    if type(value) is list:
+        return all(_is_json_value(item) for item in value)
+    if type(value) is dict:
+        return all(
+            type(key) is str and _is_json_value(item) for key, item in value.items()
+        )
+    return False
 
 
 def _response_from_json(saved: Mapping[str, Any]) -> Response:

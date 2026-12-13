@@ -652,8 +652,12 @@ A saved read
     measurement rules, such as "Not returned". `response_failure_kinds` is a list
     with the state, the kind and the count of each entry, because a JSON key is text.
     `case_status_counts` is not saved, and is counted again on reading. A response's
-    value is saved as it is, so it must be a JSON value that reads back equal: a
-    tuple, a key that is not text, a number that is not finite and an object of a
-    class are refused with a `ValueError` that names the response. An eval's reader
-    is the place to turn a value into a JSON value. Text whose `format` is not 1 is
-    refused. Writing the text to a file, and reading it from one, is the caller's.
+    value is saved as it is, so it must be a JSON value that reads back as it is:
+    none, true or false, a finite number, text, a list of such values, or a dict of
+    them with text keys, each of exactly that type. A tuple, a key that is not text,
+    a number that is not finite, a member of an enum and any other object are
+    refused with a `ValueError` that names the response. An eval's reader is the
+    place to turn a value into a JSON value. A metric's number, lower bound and
+    scores must be finite, and a report with one that is not is refused with a
+    `ValueError`. Text whose `format` is not the number 1 is refused, true included.
+    Writing the text to a file, and reading it from one, is the caller's.

@@ -284,7 +284,7 @@ saved = read_report_from_json(Path("read.json").read_text(encoding="utf-8"))
 The text holds every response with its state and its value, every case's status, and
 every field of each metric's report. A response's value must be a JSON value, as the
 example's are, and a reader can turn one into that. A value that is not one is refused
-with an error that names the response.
+with an error that names the response. A metric's number and scores must be finite.
 
 ## Swap points
 
