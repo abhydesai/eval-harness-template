@@ -1,4 +1,4 @@
-"""Rules 27 and 28: the harness stands alone, and the example's two reads give their
+"""Rules 27 and 28: the harness stands alone, and the example's three reads give their
 counts with no network and no key."""
 
 import ast

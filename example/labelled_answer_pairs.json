@@ -2,7 +2,7 @@
   {
     "id": "weather-reworded",
     "expected_answer": "It is sunny and 18 degrees in Lisbon today.",
-    "given_answer": "Lisbon is sunny today, with a temperature of 18 degrees.",
+    "given_answer": "Today the sun is out in Lisbon, and it is 18 degrees.",
     "right": true
   },
   {

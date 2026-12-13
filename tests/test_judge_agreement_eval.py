@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from eval_harness.eval_definition import Here, NotHere, WrongShape
+from eval_harness.eval_definition import Case, Here, NotHere, WrongShape
 from eval_harness.measurement_states import (
     Observation,
     ObservationState,
@@ -104,6 +104,9 @@ def observation_of(verdict: bool, label: bool, number: int) -> Observation:
         # Three of four agree. The judge says right for 3/4 and the person for 1/2,
         # so chance agrees on 1/2: (3/4 - 1/2) / (1 - 1/2).
         ([(True, True), (True, True), (True, False), (False, False)], 0.5),
+        # The judge says right for 4/5 and the person for 2/5, so chance agrees on
+        # 8/25 + 3/25: (3/5 - 11/25) / (1 - 11/25).
+        ([(True, True)] * 2 + [(True, False)] * 2 + [(False, False)], 2 / 7),
     ],
 )
 def test_kappa_is_the_agreement_beyond_chance(
@@ -166,3 +169,19 @@ def test_the_read_of_the_judge_is_saved_and_read_back_unchanged() -> None:
     report = read_of_the_judge()
 
     assert read_report_from_json(read_report_to_json(report)) == report
+
+
+def test_a_verdict_that_is_not_true_or_false_leaves_its_pair_out_of_the_kappa() -> None:
+    label_of = {pair.id: pair.right for pair in PAIRS}
+
+    def judge_that_says_yes_once(case: Case) -> object:
+        # The label for every pair but one, which gets text in place of a verdict.
+        return {"verdict": "yes" if case.id == "days-reworded" else label_of[case.id]}
+
+    report = run_read(judge_agreement_eval(PAIRS), judge_that_says_yes_once, SETTINGS)
+
+    kappa = report.metric_reports[2]
+    assert kappa.response_failures[ResponseState.MALFORMED] == 1
+    assert (kappa.degraded.count, kappa.complete_count) == (1, 11)
+    # The eleven other pairs all have the verdict of their label.
+    assert (kappa.outcome, kappa.number) == (Outcome.EVALUABLE, 1.0)

@@ -8,6 +8,8 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+## 2026-12-13
+
 - The example has a third eval, of its judge: `example/judge_agreement_eval.py` runs
   the check of an answer on twelve pairs labelled by hand and gives its true positive
   rate, its true negative rate and Cohen's kappa. `python -m example` prints its
