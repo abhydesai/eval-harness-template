@@ -90,7 +90,6 @@ def test_a_valid_eval_is_planned_with_one_observation_per_case_per_run() -> None
         {"metrics": (metric_named("m", plan_observations=plans()),)},
         {"metrics": (metric_named("m", calculate=None),)},
         {"metrics": (metric_named("m", scorer=lambda complete_observation: 1.0),)},
-        {"metrics": (metric_named("m", calculate=None, scorer=float, bar=LOWER_BAR),)},
     ],
     ids=[
         "no run",
@@ -104,12 +103,19 @@ def test_a_valid_eval_is_planned_with_one_observation_per_case_per_run() -> None
         "a metric that plans no observation",
         "a metric with no scorer and no calculation",
         "a metric with a scorer and a calculation",
-        "a scorer with a bar on the lower bound",
     ],
 )
 def test_an_eval_that_breaks_a_rule_is_refused(broken: dict[str, object]) -> None:
     with pytest.raises(EvalDefinitionError):
         plan_read(valid_eval(**broken), SETTINGS)
+
+
+def test_a_scorer_with_a_bar_on_the_lower_bound_is_planned() -> None:
+    metric = metric_named("m", calculate=None, scorer=float, bar=LOWER_BAR)
+
+    plan = plan_read(valid_eval(metrics=(metric,)), SETTINGS)
+
+    assert list(plan.planned_observations) == ["m"]
 
 
 @pytest.mark.parametrize(

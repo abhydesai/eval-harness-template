@@ -207,7 +207,7 @@ Before the read starts, every metric sets five things:
 - How the number is worked out: by a scorer or by a calculation, and never both. A
   scorer grades one Complete observation, and the number is the mean of the scores. A
   calculation is given all the Complete observations and returns the number. It is for
-  a number that is not a mean of scores, such as one with an interval.
+  a number that is not a mean of scores, such as a rate of agreement.
 - Completeness floor: each metric sets its own. Completeness is the share of the planned
   observations that are Complete. An observation whose case the read never reached
   counts against it.
@@ -223,7 +223,7 @@ outcome.
 | State | When |
 |---|---|
 | Ineligible | Completeness is below the metric's floor, or no observation is Complete |
-| Not qualified | The metric has a bar. Completeness is at or above the floor and at least one observation is Complete, but the data does not meet the bar's criteria |
+| Not qualified | The metric has a bar. Completeness is at or above the floor and at least one observation is Complete, but the data does not meet the bar's criteria. A bar on the lower bound of a scorer's interval has one criterion of the harness's own: Complete observations of two or more cases |
 | Evaluable | Completeness is at or above the floor, at least one observation is Complete, and the data meets the bar's criteria, if the metric has a bar. The read gives the metric a number. With a bar, the bar says how the number compares with the target |
 
 A metric with a floor of 0 and no Complete observation is Ineligible, because there is
@@ -239,6 +239,12 @@ For each metric:
   observations.
 - The score of each Complete observation, when the outcome is Evaluable and the metric
   has a scorer, with the reason for the score when the scorer gave one.
+- The lower bound of the number's interval, when the outcome is Evaluable. For a metric
+  with a scorer the harness works it out from the scores, as the lower end of a 95%
+  interval around their mean, when the Complete observations are of two or more
+  cases. The runs of one case count as one unit in it, because a case that fails in
+  one run tends to fail in the next. For a metric with a calculation it is the one
+  the calculation returned, if any.
 - The outcome.
 - The number against its target, when the outcome is Evaluable and the metric has a
   bar, in the words the bar sets.

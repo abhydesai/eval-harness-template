@@ -30,6 +30,8 @@ any other program. Nothing in the project belongs to one kind of system or one d
 - **A scorer per metric.** A scorer grades one observation, and the metric's number is
   the mean of the scores. The report keeps each score and the reason the scorer gave,
   so it shows which cases failed and why.
+- **An interval around the number.** The report gives the lower bound of a 95% interval
+  around a scorer's mean. The runs of one case count as one unit in it.
 - **A number only when the data allows it.** Each metric has a completeness floor. The
   report says whether the metric gets a number and how the number stands against its
   target.
@@ -101,6 +103,7 @@ Cases, over all runs: 7 completed, 1 started and not completed, 0 not started
 Metric: tool calls that match
   Outcome: Evaluable
   Number: 0.667
+  Lower bound of its interval: 0.253
   Against its target: below the target of 0.8
   Completeness: 0.750, with 6 of 8 planned observations Complete, against a floor of 0.700
   Complete with no response Succeeded: 0
@@ -142,6 +145,7 @@ Cases, over all runs: 7 completed, 1 started and not completed, 0 not started
 Metric: final answers that are right
   Outcome: Evaluable
   Number: 0.857
+  Lower bound of its interval: 0.577
   Against its target: at or above the target of 0.8
   Completeness: 0.875, with 7 of 8 planned observations Complete, against a floor of 0.800
   Complete with no response Succeeded: 1
@@ -161,6 +165,9 @@ Metric: final answers that are right
 The scores show which tasks failed, and the reasons say why. The agent made a call it
 did not need in `two-hundred-euros-in-pounds` and its answer is right, and
 `train-fare-in-dollars` fails in both.
+
+Six and seven tasks give wide intervals. The share of tool calls that match is 0.667,
+and the lower bound of its 95% interval is 0.253.
 
 The two evaluations count the same recorded outputs differently. In one task a tool
 reported an error and the agent stopped: its tool calls are Errored, and its answer is
@@ -192,7 +199,13 @@ calls the scorer only when the metric's outcome is Evaluable, and the report kee
 score of each observation. A scorer can return a `Score` in place of the number alone,
 with the reason for the score, and the report keeps the reason too.
 
-A metric whose number is not a mean of scores, such as one with an interval, has a
+For a metric with a scorer the report also gives the lower bound of a 95% interval
+around the number, when two or more cases have a Complete observation. A bar can compare
+that lower bound with the target in place of the number. `cases_needed_for_margin`, in
+`eval_harness/interval_of_scores.py`, gives the number of cases an interval of a wanted
+width needs: 97 for 0.1 to each side of a pass rate.
+
+A metric whose number is not a mean of scores has a
 calculation in place of the scorer: `calculate`, a function that is given all the
 Complete observations and returns an `Estimate`.
 

@@ -8,6 +8,13 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- For a metric with a scorer, `MetricReport.lower_bound` is the lower end of a 95%
+  interval around the number, worked out from the scores with the runs of one case as
+  one unit. It is none when the Complete observations are of one case. A scorer can
+  have a bar on the lower bound, which was refused before, and such a metric is Not
+  qualified with the scores of one case. `cases_needed_for_margin` gives the number of
+  cases a wanted margin needs. The text report of a scorer metric has a new line,
+  "Lower bound of its interval".
 - In the example's tool call eval, an agent that finished and reported no tool calls
   made none: a match when the task expects none, where it scored 0 before.
 - A scorer can return a `Score`, which holds the number and the reason for it.
@@ -22,7 +29,7 @@ the same day adds a number, as in `2026-12-04.1`.
   observation. The number is the mean of the scores, and `MetricReport.scores` and the
   text report give the score of each observation. `calculate` stays for a number that
   is not a mean of scores, and a metric has one of the two. `Metric` takes its fields
-  by keyword only. A scorer with a bar on the lower bound is refused before any call.
+  by keyword only.
   All the example's metrics use scorers.
 - A seed is renamed a case, short for test case. `Seed` is `Case` and its `payload` is
   `input`. Every name built on "seed" follows: `Eval.cases`, `case_id`, `CaseStatus`,

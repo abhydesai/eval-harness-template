@@ -339,3 +339,20 @@ built.
 - Rejected or not built: a pass or fail beside the score, set by its own threshold,
   since a scorer that returns true or false already gives the pass rate; a reason on
   every score, since a pass often needs none.
+
+### 2026-12-13: the harness works out an interval from a scorer's scores, with the case as the unit
+
+- Why: a mean of a few scores moves from read to read, and a number with no interval
+  invites reading a small difference as a change. The report gives the lower bound of
+  a 95% interval around a scorer metric's number. The runs of one case are one unit
+  of the standard error, since a case that fails in one run tends to fail in the
+  next, and counting each run as a separate score would make the interval too
+  narrow. A scorer can then have a bar on the lower bound. The entry of the same day
+  on `Case.expected` came with a refusal of that pairing, which this takes out.
+- A bar on the lower bound with Complete observations of one case is Not qualified,
+  as a criterion not met is: the data cannot carry the comparison. An error would end
+  the read on what the system returned.
+- Rejected or not built: every score as its own unit; an interval for few cases, such
+  as one from the t distribution or from resampling, since the standard library has
+  neither and the normal approximation is said to be narrow there; the upper bound in
+  the report, since the rules compare the lower bound only.

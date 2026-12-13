@@ -21,6 +21,7 @@ entailment model, whose packages are in an optional dependency group.
 | `eval_harness/collect_responses.py` | The loop over runs and cases, the retries and the stop |
 | `eval_harness/assemble_observations.py` | Assembly |
 | `eval_harness/report_metric.py` | Completeness, the outcome, the number, the comparison and the counts |
+| `eval_harness/interval_of_scores.py` | The standard error and the 95% interval of a mean of scores, with cases as the unit, and the number of cases needed for a margin |
 | `eval_harness/run_read.py` | The one entry point |
 | `eval_harness/render_read_report.py` | A read report as text |
 | `example/recorded_agent_outputs.json` | Eight made-up tasks for an agent, each with the tool calls and the answer expected of it and the output recorded for it |
@@ -321,7 +322,7 @@ class MetricReport:
     metric_name: str
     outcome: Outcome
     number: float | None  # only when Evaluable
-    lower_bound: float | None  # only when Evaluable and the calculation gave one
+    lower_bound: float | None  # only when Evaluable; rule 31, or the calculation's
     against_target: str | None  # the bar's words; only when Evaluable with a bar
     scores: Mapping[str, float]  # by observation id; only when Evaluable with a scorer
     score_reasons: Mapping[str, str]  # by observation id; where the scorer gave one
@@ -339,6 +340,17 @@ class MetricReport:
 def report_metric(
     metric: Metric, observations: Sequence[Observation]
 ) -> MetricReport: ...
+
+
+def standard_error_of_the_mean(
+    scores_of_each_case: Sequence[Sequence[float]],
+) -> float: ...
+
+
+def lower_bound_at_95_percent(number: float, standard_error: float) -> float: ...
+
+
+def cases_needed_for_margin(margin: float, standard_deviation: float = 0.5) -> int: ...
 
 
 class ReadReport:
@@ -550,8 +562,10 @@ The report
     as the direction says, and `words_when_not_met` otherwise. Both directions are
     tested with the compared value equal to the target, which meets the bar.
 23. A bar that compares the lower bound, with a calculation that returns no lower
-    bound, ends the read with an error. With a scorer, which gives no lower bound, such
-    a bar is refused before any call.
+    bound, ends the read with an error. With a scorer, such a bar compares the lower
+    bound of rule 31, and the outcome is Not qualified when the Complete observations
+    are of fewer than two cases, since one case gives no interval. The scorer is not
+    called then.
 24. `degraded` and `absent` hold the count, and the count divided by the planned
     observations. The Complete, Degraded and Absent counts add up to `planned_count`.
     `complete_with_none_succeeded_count` is the number of Complete observations in
@@ -583,3 +597,19 @@ Scores
     the reason kept in `score_reasons` by the same id, and the text report prints it
     after the score. `scores` is empty for a metric with a calculation, and
     for a metric that is not Evaluable.
+31. For an Evaluable metric with a scorer and Complete observations of two or more
+    cases, `lower_bound` is the lower end of the 95% interval of the mean: `number`
+    less 1.96 standard errors, by the normal approximation. The unit of the standard
+    error is the case and not the score, because the scores of one case over several
+    runs are not independent. The observations that gather responses of the same
+    cases are one unit. Each unit gives the sum of its scores less its number of
+    scores times `number`. The standard error is the square root of the sum of the
+    squares of those differences, times the units over the units less one, divided by
+    the number of scores. With the same number of scores in every unit, that is the
+    standard deviation of the units' means over the square root of the number of
+    units. With Complete observations of one case, `lower_bound` is none.
+32. `cases_needed_for_margin` gives the number of cases, with one run, whose 95%
+    interval reaches a wanted margin to each side: 1.96 times the standard deviation
+    over the margin, squared and rounded up. The standard deviation is 0.5 unless
+    given, the largest that scores of 1 and 0 can have. A margin of 0 or less is
+    refused.
