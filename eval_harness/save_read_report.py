@@ -16,8 +16,8 @@ from eval_harness.measurement_states import (
 from eval_harness.report_metric import CountAndShare, MetricReport
 from eval_harness.run_read import ReadReport, count_case_statuses
 
-# The number of this layout of the text. A change to the layout takes the next number,
-# once a version of the template holds the layout. No version holds this one yet.
+# The number of this layout of the text, which version 2026-12-13 of the template is
+# the first to hold. A change to the layout takes the next number.
 FORMAT = 1
 
 
