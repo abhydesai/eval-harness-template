@@ -209,10 +209,12 @@ responses from every run, for a metric such as the share of cases that pass in e
 run. The example's evaluations have one run and use the first.
 
 For a metric with a scorer the report also gives the lower bound of a 95% interval
-around the number, when two or more cases have a Complete observation. A bar can compare
-that lower bound with the target in place of the number. `cases_needed_for_margin`, in
-`eval_harness/interval_of_scores.py`, gives the number of cases an interval of a wanted
-width needs: 97 for 0.1 to each side of a pass rate.
+around the number, when the Complete observations are of two or more units. The
+observations that gather responses of the same cases are one unit, so the runs of one
+case are one unit. A bar can compare that lower bound with the target in place of the
+number. `cases_needed_for_margin`, in `eval_harness/interval_of_scores.py`, gives the
+number of cases an interval of a wanted width needs: 97 for 0.1 to each side of a pass
+rate.
 
 A metric whose number is not a mean of scores has a
 calculation in place of the scorer: `calculate`, a function that is given all the

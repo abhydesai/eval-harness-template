@@ -623,6 +623,7 @@ Plans
 33. `one_observation_per_case` plans one observation for each case, with the case's id
     as its id, which gathers the named responses of every run. A scorer is then given
     a case's responses over all the runs, and can grade whether the case passed in
-    every run or in one of them. A response that failed in one run makes the case's
-    observation Degraded, by the assembly rules, so the case has no score. Each case
-    is one unit of the interval of rule 31.
+    every run or in one of them. A response that failed in one run keeps the case's
+    observation from being Complete, so the case has no score. By the assembly rules
+    the observation is Degraded when one of its responses is present, and Absent
+    when none is. Each case is one unit of the interval of rule 31.
