@@ -10,6 +10,7 @@ from eval_harness.measurement_states import CaseStatus, Outcome, ResponseState
 from eval_harness.render_read_report import render_read_report
 from eval_harness.report_metric import CountAndShare
 from eval_harness.run_read import ReadReport, run_read
+from eval_harness.save_read_report import read_report_from_json, read_report_to_json
 from eval_harness.swap_points import ReadSettings
 from example.answer_is_entailed import ENTAILMENT_THRESHOLD, answer_is_entailed
 from example.end_result_correctness_eval import end_result_correctness_eval
@@ -339,3 +340,14 @@ def test_the_text_of_a_report_gives_a_number_only_to_an_evaluable_metric() -> No
     assert "Outcome: Ineligible" in ineligible_text
     assert "Number" not in ineligible_text
     assert "Against its target" not in ineligible_text
+
+
+def test_both_reads_of_the_example_are_saved_and_read_back_unchanged() -> None:
+    # The values the example's readers give are JSON values, so a read can be saved.
+    for evaluation in (
+        tool_call_accuracy_eval(TASKS),
+        end_result_correctness_eval(TASKS, judged_by_hand),
+    ):
+        report = run_read(evaluation, replay_recorded_outputs(TASKS), SETTINGS)
+
+        assert read_report_from_json(read_report_to_json(report)) == report
