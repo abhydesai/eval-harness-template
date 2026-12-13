@@ -40,7 +40,7 @@ def _assemble_one(
     plan: PlannedObservation, responses: Mapping[ResponseAddress, Response]
 ) -> Observation:
     # Every address is in `responses`: `plan_read` checks each one against the eval, and
-    # a read gives one response for every run, seed and response name.
+    # a read gives one response for every run, case and response name.
     gathered = {address: responses[address] for address in plan.gathers}
     states = {response.state for response in gathered.values()}
     state = observation_state(states)

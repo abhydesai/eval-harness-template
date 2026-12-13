@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from eval_harness.eval_definition import Seed
+from eval_harness.eval_definition import Case
 from eval_harness.swap_points import SystemUnderTest
 
 # Made-up tasks, with outputs written by hand in the shape of an agent's log.
@@ -39,19 +39,19 @@ def load_agent_tasks(records_file: Path = RECORDS_FILE) -> tuple[AgentTask, ...]
     )
 
 
-def seeds_of(tasks: Sequence[AgentTask]) -> tuple[Seed, ...]:
-    """Give one seed per task: the task's id, and its question as the payload."""
-    return tuple(Seed(task.id, payload=task.question) for task in tasks)
+def cases_of(tasks: Sequence[AgentTask]) -> tuple[Case, ...]:
+    """Give one case per task: the task's id, and its question as the input."""
+    return tuple(Case(task.id, input=task.question) for task in tasks)
 
 
 def replay_recorded_outputs(tasks: Sequence[AgentTask]) -> SystemUnderTest:
-    """The example's system under test: it returns the output recorded for a seed.
+    """The example's system under test: it returns the output recorded for a case.
 
-    A live agent takes its place: a function that sends the seed's question to the
+    A live agent takes its place: a function that sends the case's question to the
     agent and returns its output in the same shape.
     """
     recorded = {task.id: task.recorded_output for task in tasks}
-    return lambda seed: recorded[seed.id]
+    return lambda case: recorded[case.id]
 
 
 def agent_finished(recorded_output: object) -> bool:

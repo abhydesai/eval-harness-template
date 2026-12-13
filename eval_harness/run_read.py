@@ -8,7 +8,7 @@ from types import MappingProxyType
 from eval_harness.assemble_observations import assemble_observations
 from eval_harness.collect_responses import collect_responses
 from eval_harness.eval_definition import Eval
-from eval_harness.measurement_states import Response, ResponseAddress, SeedStatus
+from eval_harness.measurement_states import CaseStatus, Response, ResponseAddress
 from eval_harness.plan_read import plan_read
 from eval_harness.report_metric import MetricReport, report_metric
 from eval_harness.swap_points import ReadSettings, StopCheck, SystemUnderTest, never_stop
@@ -16,12 +16,12 @@ from eval_harness.swap_points import ReadSettings, StopCheck, SystemUnderTest, n
 
 @dataclass(frozen=True)
 class ReadReport:
-    """What one read gives: every response, every seed's status and every metric."""
+    """What one read gives: every response, every case's status and every metric."""
 
     eval_name: str
     responses: Mapping[ResponseAddress, Response]
-    seed_statuses: Mapping[tuple[int, str], SeedStatus]  # by run and seed id
-    seed_status_counts: Mapping[SeedStatus, int]
+    case_statuses: Mapping[tuple[int, str], CaseStatus]  # by run and case id
+    case_status_counts: Mapping[CaseStatus, int]
     metric_reports: tuple[MetricReport, ...]
 
 
@@ -49,14 +49,14 @@ def run_read(
         )
         for metric in evaluation.metrics
     )
-    counts = Counter(collected.seed_statuses.values())
+    counts = Counter(collected.case_statuses.values())
     return ReadReport(
         eval_name=evaluation.name,
         responses=collected.responses,
-        seed_statuses=collected.seed_statuses,
-        # All three statuses, those of no seed included. Read-only, as the rest is.
-        seed_status_counts=MappingProxyType(
-            {status: counts[status] for status in SeedStatus}
+        case_statuses=collected.case_statuses,
+        # All three statuses, those of no case included. Read-only, as the rest is.
+        case_status_counts=MappingProxyType(
+            {status: counts[status] for status in CaseStatus}
         ),
         metric_reports=metric_reports,
     )

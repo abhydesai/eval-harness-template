@@ -93,7 +93,7 @@ uv run --group entailment python -m example
 
 ```text
 Eval: tool call accuracy
-Seeds, over all runs: 7 completed, 1 started and not completed, 0 not started
+Cases, over all runs: 7 completed, 1 started and not completed, 0 not started
 
 Metric: tool calls that match
   Outcome: Evaluable
@@ -124,7 +124,7 @@ only the tasks that expect the tool. The second report follows:
 
 ```text
 Eval: end result correctness
-Seeds, over all runs: 7 completed, 1 started and not completed, 0 not started
+Cases, over all runs: 7 completed, 1 started and not completed, 0 not started
 
 Metric: final answers that are right
   Outcome: Evaluable
@@ -154,9 +154,9 @@ outcome. `example/tool_call_accuracy_eval.py` is a whole one in one short file.
 
 | Part | What it is |
 |---|---|
-| The seeds | The inputs, each a `Seed` with an id and a payload |
-| The runs | How many passes a read makes over the seeds |
-| The system under test | A function that takes a seed and returns anything the readers can read. It is passed to `run_read` and is not part of the `Eval` |
+| The cases | The test cases, each a `Case` with an id and an input |
+| The runs | How many passes a read makes over the cases |
+| The system under test | A function that takes a case and returns anything the readers can read. It is passed to `run_read` and is not part of the `Eval` |
 | The responses | A name for each output the evaluation uses, each with a reader. A reader is given what a call returned and reports one of six things about its response: here, the wrong shape, an error the system reported, left out by the system, started and did not come back, or not here |
 | The check that the process completed | A function that is given what a call returned and says whether the system's process ran to its end. It tells Skipped from Not reached for a response that is not here |
 | The metrics | Each has a name, its planned observations, a calculation, a completeness floor and, if it has a target, a bar |
@@ -179,7 +179,7 @@ agent made as many calls as the task expects.
        same_number = 0
        for observation in complete_observations:
            (response,) = observation.responses.values()
-           expected = expected_calls[response.address.seed_id]
+           expected = expected_calls[response.address.case_id]
            calls = response.value
            same_number += isinstance(calls, list) and len(calls) == len(expected)
        return Estimate(same_number / len(complete_observations))
@@ -192,7 +192,7 @@ agent made as many calls as the task expects.
    ```python
    Metric(
        name="tasks with the expected number of calls",
-       plan_observations=one_observation_per_seed_per_run([TOOL_CALLS]),
+       plan_observations=one_observation_per_case_per_run([TOOL_CALLS]),
        calculate=share_with_the_expected_number_of_calls,
        completeness_floor=0.7,
    )
@@ -221,7 +221,7 @@ template is likely to replace.
 | The system under test | A function that returns the output recorded for a task |
 | The stop check | One that never stops the read |
 | The output | A read report as text |
-| The seeds | One per task in the example's file |
+| The cases | One per task in the example's file |
 | The check of an answer, in the example | An entailment model |
 
 `docs/spec/harness.md` says what a replacement of each must hold. What the template
@@ -231,10 +231,10 @@ would attach in the
 
 ## At scale
 
-A read sends its seeds, the inputs, to the system under test one call after another, so
+A read sends its cases, the inputs, to the system under test one call after another, so
 once a live system takes the place of the example's recorded outputs, the first break
-comes as the seeds grow: a read takes as long as all its calls added together. The
-breaks that follow, as seeds, evals, runs and the time and cost of each call grow, are
+comes as the cases grow: a read takes as long as all its calls added together. The
+breaks that follow, as cases, evals, runs and the time and cost of each call grow, are
 listed in order with their fix and where it attaches in
 ["At scale" in `docs/SPEC.md`](docs/SPEC.md#at-scale-what-breaks-first-and-where-the-fix-attaches).
 

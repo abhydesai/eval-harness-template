@@ -1,4 +1,4 @@
-"""Everything an eval's author supplies: seeds, readers, metrics, bars and the eval."""
+"""Everything an eval's author supplies: cases, readers, metrics, bars and the eval."""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -8,11 +8,11 @@ from eval_harness.measurement_states import Observation, ResponseAddress
 
 
 @dataclass(frozen=True)
-class Seed:
-    """One input sent into a read."""
+class Case:
+    """One test case: one input sent into a read."""
 
     id: str
-    payload: object
+    input: object
 
 
 # What a reader reports about one response. The harness turns the report into a state.
@@ -51,7 +51,7 @@ class DidNotComeBack:
 
 @dataclass(frozen=True)
 class NotHere:
-    """The response is not here. The harness decides why from the seed's two events."""
+    """The response is not here. The harness decides why from the case's two events."""
 
 
 Finding = (
@@ -76,7 +76,7 @@ class PlannedObservation:
     gathers: frozenset[ResponseAddress]
 
 
-PlanObservations = Callable[[Sequence[Seed], int], Sequence[PlannedObservation]]
+PlanObservations = Callable[[Sequence[Case], int], Sequence[PlannedObservation]]
 
 
 @dataclass(frozen=True)
@@ -136,29 +136,29 @@ ProcessCompleted = Callable[[object], bool]  # it is given what the call returne
 
 @dataclass(frozen=True)
 class Eval:
-    """A set of metrics, with the seeds, the runs and the responses they use."""
+    """A set of metrics, with the cases, the runs and the responses they use."""
 
     name: str
-    seeds: tuple[Seed, ...]
+    cases: tuple[Case, ...]
     runs: int
     responses: tuple[ResponseSpec, ...]
     process_completed: ProcessCompleted
     metrics: tuple[Metric, ...]
 
 
-def one_observation_per_seed_per_run(response_names: Sequence[str]) -> PlanObservations:
-    """Plan one observation for each seed in each run, gathering the named responses."""
+def one_observation_per_case_per_run(response_names: Sequence[str]) -> PlanObservations:
+    """Plan one observation for each case in each run, gathering the named responses."""
 
-    def plan(seeds: Sequence[Seed], runs: int) -> Sequence[PlannedObservation]:
+    def plan(cases: Sequence[Case], runs: int) -> Sequence[PlannedObservation]:
         return [
             PlannedObservation(
-                id=f"{seed.id}, run {run}",
+                id=f"{case.id}, run {run}",
                 gathers=frozenset(
-                    ResponseAddress(run, seed.id, name) for name in response_names
+                    ResponseAddress(run, case.id, name) for name in response_names
                 ),
             )
             for run in range(1, runs + 1)
-            for seed in seeds
+            for case in cases
         ]
 
     return plan

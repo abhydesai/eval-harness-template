@@ -12,11 +12,11 @@ the answer.
 
 | Term | Meaning |
 |---|---|
-| Eval | A set of metrics that measure one property of the system under test, with the seeds, the runs and the targets they use |
+| Eval | A set of metrics that measure one property of the system under test, with the cases, the runs and the targets they use |
 | Read | One execution of an eval: all its runs and the metrics computed from them |
-| Run | One pass over the seeds inside a read |
-| Seed | One input sent into a read |
-| Call | One invocation of the system under test. It takes a seed and returns responses |
+| Run | One pass over the cases inside a read |
+| Case | One test case: one input sent into a read |
+| Call | One invocation of the system under test. It takes a case and returns responses |
 | Response | One named output a call returns, in one state. A response can hold a list, and the list can be empty |
 | Observation | The set of responses a metric gathers into one unit of its calculation. The metric names which responses it gathers |
 | Assembly | The step at the end of a read that gathers, for each observation, the responses the metric requires, and sets the observation's state from their states. It does not change any response's state |
@@ -37,7 +37,7 @@ response failure.
 | Errored | The system reported an error for the response, or its call raised an error other than the read's time-out |
 | Malformed | The response came back, but not in the expected shape |
 | Not returned | The response was started and did not come back, for a reason other than Errored or Malformed. Every response of a call that passed the read's time-out is Not returned |
-| Not reached | The step did not run because something stopped the process before it got there: the read stopped before the seed was sent, or an earlier step failed, or the process was stopped partway |
+| Not reached | The step did not run because something stopped the process before it got there: the read stopped before the case was sent, or an earlier step failed, or the process was stopped partway |
 
 In both Skipped and Not reached the step never ran. What separates them is why. Skipped:
 the process went as the system intended, and the system chose to leave the step out.
@@ -74,7 +74,7 @@ one of six things, and the harness gives the state.
 | The system reported an error for it | Errored |
 | The response is not here, because the system chose not to run that step for this input | Skipped |
 | The response is not here. It was started and did not come back | Not returned |
-| The response is not here | Skipped or Not reached, from the seed's two events below |
+| The response is not here | Skipped or Not reached, from the case's two events below |
 
 A reader reports that a response was started and did not come back only when what came
 back shows that it started. Otherwise it reports that the response is not here.
@@ -82,19 +82,19 @@ back shows that it started. Otherwise it reports that the response is not here.
 The reader decides whether an empty list has a valid reason. An empty list it accepts
 has Succeeded, and one it rejects is Malformed.
 
-## The two events of a seed
+## The two events of a case
 
-For every seed in every run, the harness records two events.
+For every case in every run, the harness records two events.
 
 | Event | When it is recorded |
 |---|---|
-| Started | The seed was sent to the system |
-| Completed | The system's process ran to its end for that seed. The eval gives one check that reads this from what came back. A call that raised an error or passed its time-out did not complete |
+| Started | The case was sent to the system |
+| Completed | The system's process ran to its end for that case. The eval gives one check that reads this from what came back. A call that raised an error or passed its time-out did not complete |
 
 The two events tell Skipped from Not reached for a response that is not there. A reader
 does not have to work out the reason.
 
-| The seed | A response that is not there |
+| The case | A response that is not there |
 |---|---|
 | Was not started | Not reached |
 | Started and did not complete | Not reached |
@@ -106,7 +106,7 @@ branches reports that the system chose not to run its step, and the response is 
 
 ## Steps the process did not get to
 
-Whether the seed was never sent, or something failed between two steps, is the same for
+Whether the case was never sent, or something failed between two steps, is the same for
 the response: the process was stopped before it, and it is Not reached. In a process of three steps
 A, B and C, when the system reports an error for A and stops, A is Errored, and B and C
 are Not reached.
@@ -128,7 +128,7 @@ every response of that call from what it knows about the call.
 
 | What the harness knows about the call | State of every response of the call |
 |---|---|
-| The seed was never sent, because the read had stopped | Not reached |
+| The case was never sent, because the read had stopped | Not reached |
 | The call raised an error | Errored |
 | The call passed its time-out | Not returned |
 
@@ -190,7 +190,7 @@ Before it starts, a read sets two things for its calls:
 Together they make every response reach a final state, so every planned observation ends
 Complete, Degraded or Absent, unless the read ends with an error in the eval's own code.
 
-A read can be stopped. A stop is final: no seed is sent after it and no call is retried.
+A read can be stopped. A stop is final: no case is sent after it and no call is retried.
 A call that is running when the read is stopped runs until it returns or passes its
 time-out.
 
@@ -199,12 +199,12 @@ time-out.
 Before the read starts, every metric sets four things:
 
 - Planned observations: the list of observations the metric expects, fixed from the
-  seeds and the number of runs and never from what the system returns. A metric has at
+  cases and the number of runs and never from what the system returns. A metric has at
   least one. Which responses each one gathers is fixed with the list, and is at least
   one. Only their states and their contents depend on the read.
 - Which observations count: only Complete ones.
 - Completeness floor: each metric sets its own. Completeness is the share of the planned
-  observations that are Complete. An observation whose seed the read never reached
+  observations that are Complete. An observation whose case the read never reached
   counts against it.
 - Bar, if the metric has one: its target, and how the number is compared with it. That
   is the number or the lower bound of its interval, in which direction, and the criteria
@@ -245,7 +245,7 @@ For each metric:
   state. A response gathered by two of the metric's observations is counted once for
   that metric.
 
-For the read as a whole: how many seeds, over all runs, were not started, were started
+For the read as a whole: how many cases, over all runs, were not started, were started
 and did not complete, and completed.
 
 ## Errors in an eval's own code

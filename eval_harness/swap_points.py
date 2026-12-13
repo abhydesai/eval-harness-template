@@ -3,11 +3,11 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from eval_harness.eval_definition import Seed
+from eval_harness.eval_definition import Case
 
-# It takes one seed and returns whatever the eval's readers can read. It may raise, and
+# It takes one case and returns whatever the eval's readers can read. It may raise, and
 # it may take longer than the time-out.
-SystemUnderTest = Callable[[Seed], object]
+SystemUnderTest = Callable[[Case], object]
 
 # It returns true once the read is to stop. The harness does not ask it again after that.
 StopCheck = Callable[[], bool]

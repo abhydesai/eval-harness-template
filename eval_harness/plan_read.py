@@ -26,12 +26,12 @@ class ReadPlan:
 def plan_read(evaluation: Eval, settings: ReadSettings) -> ReadPlan:
     """Check the eval and the settings, and fix every metric's planned observations."""
     _check_settings(settings)
-    _check_seeds_runs_and_responses(evaluation)
+    _check_cases_runs_and_responses(evaluation)
     _require_distinct((metric.name for metric in evaluation.metrics), "metric name")
-    seed_ids = {seed.id for seed in evaluation.seeds}
+    case_ids = {case.id for case in evaluation.cases}
     names = {spec.name for spec in evaluation.responses}
     planned = {
-        metric.name: _plan_metric(metric, evaluation, seed_ids, names)
+        metric.name: _plan_metric(metric, evaluation, case_ids, names)
         for metric in evaluation.metrics
     }
     # Read-only, so that the planned observations stay fixed after the check.
@@ -41,7 +41,7 @@ def plan_read(evaluation: Eval, settings: ReadSettings) -> ReadPlan:
 def _check_settings(settings: ReadSettings) -> None:
     # Written as "not within" so that a time-out that is not a number is refused too.
     # The upper end is the longest wait a thread can make: a longer one, infinity
-    # included, would raise in `call_with_time_out` after the seed was sent.
+    # included, would raise in `call_with_time_out` after the case was sent.
     if not 0 < settings.time_out_seconds <= TIMEOUT_MAX:
         raise EvalDefinitionError(
             f"the time-out must be above 0 and at most {TIMEOUT_MAX} seconds"
@@ -50,14 +50,14 @@ def _check_settings(settings: ReadSettings) -> None:
         raise EvalDefinitionError("the retries must be 0 or more")
 
 
-def _check_seeds_runs_and_responses(evaluation: Eval) -> None:
+def _check_cases_runs_and_responses(evaluation: Eval) -> None:
     if evaluation.runs < 1:
         raise EvalDefinitionError("an eval has 1 or more runs")
-    if not evaluation.seeds:
-        raise EvalDefinitionError("an eval has at least one seed")
+    if not evaluation.cases:
+        raise EvalDefinitionError("an eval has at least one case")
     if not evaluation.responses:
         raise EvalDefinitionError("an eval names at least one response")
-    _require_distinct((seed.id for seed in evaluation.seeds), "seed id")
+    _require_distinct((case.id for case in evaluation.cases), "case id")
     _require_distinct((spec.name for spec in evaluation.responses), "response name")
 
 
@@ -70,12 +70,12 @@ def _require_distinct(values: Iterable[str], what: str) -> None:
 
 
 def _plan_metric(
-    metric: Metric, evaluation: Eval, seed_ids: set[str], names: set[str]
+    metric: Metric, evaluation: Eval, case_ids: set[str], names: set[str]
 ) -> tuple[PlannedObservation, ...]:
-    """Call the metric's plan once, with the seeds and the runs only, and check it."""
+    """Call the metric's plan once, with the cases and the runs only, and check it."""
     if not 0.0 <= metric.completeness_floor <= 1.0:
         raise EvalDefinitionError(f"the floor of {metric.name!r} must be from 0 to 1")
-    planned = tuple(metric.plan_observations(evaluation.seeds, evaluation.runs))
+    planned = tuple(metric.plan_observations(evaluation.cases, evaluation.runs))
     if not planned:
         raise EvalDefinitionError(f"{metric.name!r} plans no observation")
     _require_distinct(
@@ -87,14 +87,14 @@ def _plan_metric(
         if not observation.gathers:
             raise EvalDefinitionError(f"{where} gathers no response")
         for address in observation.gathers:
-            if not _is_in_the_eval(address, evaluation.runs, seed_ids, names):
+            if not _is_in_the_eval(address, evaluation.runs, case_ids, names):
                 raise EvalDefinitionError(f"{where} gathers {address}, not in the eval")
     return planned
 
 
 def _is_in_the_eval(
-    address: ResponseAddress, runs: int, seed_ids: set[str], names: set[str]
+    address: ResponseAddress, runs: int, case_ids: set[str], names: set[str]
 ) -> bool:
     return (
-        1 <= address.run <= runs and address.seed_id in seed_ids and address.name in names
+        1 <= address.run <= runs and address.case_id in case_ids and address.name in names
     )

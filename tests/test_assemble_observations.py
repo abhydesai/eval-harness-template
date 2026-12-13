@@ -80,7 +80,7 @@ def test_an_observation_that_gathers_no_response_is_refused() -> None:
 
 
 def response(name: str, state: ResponseState) -> Response:
-    return Response(ResponseAddress(1, "seed-1", name), state)
+    return Response(ResponseAddress(1, "case-1", name), state)
 
 
 def assemble_one(*responses: Response) -> Observation:
@@ -106,8 +106,8 @@ def test_complete_and_absent_observations_carry_no_failure_states() -> None:
 
 
 def test_assembly_gathers_only_the_planned_responses_and_leaves_them_unchanged() -> None:
-    gathered = Response(ResponseAddress(1, "seed-1", "a"), SUCCEEDED, value=[1, 2])
-    other = Response(ResponseAddress(2, "seed-1", "a"), ERRORED, kind="refused")
+    gathered = Response(ResponseAddress(1, "case-1", "a"), SUCCEEDED, value=[1, 2])
+    other = Response(ResponseAddress(2, "case-1", "a"), ERRORED, kind="refused")
     responses = {gathered.address: gathered, other.address: other}
     planned = [PlannedObservation("first run", frozenset({gathered.address}))]
 

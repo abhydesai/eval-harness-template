@@ -26,7 +26,7 @@ class Outcome(Enum):
     EVALUABLE = "Evaluable"
 
 
-class SeedStatus(Enum):
+class CaseStatus(Enum):
     NOT_STARTED = "Not started"
     STARTED_NOT_COMPLETED = "Started, not completed"
     COMPLETED = "Completed"
@@ -50,16 +50,16 @@ PRESENT_STATES = frozenset(
 
 @dataclass(frozen=True)
 class ResponseAddress:
-    """Which response: the run, numbered from 1, the seed and the response's name."""
+    """Which response: the run, numbered from 1, the case and the response's name."""
 
     run: int
-    seed_id: str
+    case_id: str
     name: str
 
 
 @dataclass(frozen=True)
 class Response:
-    """One named output of the system for one seed in one run, in one state."""
+    """One named output of the system for one case in one run, in one state."""
 
     address: ResponseAddress
     state: ResponseState

@@ -15,10 +15,10 @@ from eval_harness.eval_definition import (
     ResponseSpec,
     WrongShape,
     at_least_complete_observations,
-    one_observation_per_seed_per_run,
+    one_observation_per_case_per_run,
 )
 from eval_harness.measurement_states import Observation, Response, ResponseState
-from example.recorded_agent import AgentTask, agent_finished, seeds_of
+from example.recorded_agent import AgentTask, agent_finished, cases_of
 
 FINAL_ANSWER = "final_answer"
 
@@ -51,20 +51,20 @@ def end_result_correctness_eval(
         for observation in complete_observations:
             # Each observation gathers the one response this eval names.
             (response,) = observation.responses.values()
-            expected = expected_answers[response.address.seed_id]
+            expected = expected_answers[response.address.case_id]
             right += _is_right(response, expected, answer_matches)
         return Estimate(right / len(complete_observations))
 
     return Eval(
         name="end result correctness",
-        seeds=seeds_of(tasks),
+        cases=cases_of(tasks),
         runs=1,
         responses=(ResponseSpec(FINAL_ANSWER, read_final_answer),),
         process_completed=agent_finished,
         metrics=(
             Metric(
                 name="final answers that are right",
-                plan_observations=one_observation_per_seed_per_run([FINAL_ANSWER]),
+                plan_observations=one_observation_per_case_per_run([FINAL_ANSWER]),
                 calculate=share_that_are_right,
                 completeness_floor=0.8,
                 bar=Bar(

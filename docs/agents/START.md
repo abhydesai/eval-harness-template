@@ -45,7 +45,7 @@ step 3 as one of the answers.
 
 Compare the answers with what is built. `docs/SPEC.md` lists what is built and, under
 "Not built, and where each attaches", what is left out. The table below covers the
-common cases.
+common differences.
 
 | The answer | What it needs |
 |---|---|
@@ -56,7 +56,7 @@ common cases.
 | An output is free text with an expected answer | The example's `answer_is_entailed`, as it is |
 | An output is judged by a model API | A function of the type `AnswerMatches`, or the calculation's own code |
 | Outputs are compared exactly | A calculation that compares them. The entailment model, its module and its dependency group are deleted with the example that uses them |
-| The inputs are in a dataset or another file format | Code that builds the seeds, as `load_agent_tasks` and `seeds_of` do in the example |
+| The inputs are in a dataset or another file format | Code that builds the cases, as `load_agent_tasks` and `cases_of` do in the example |
 | Calls cost money and a read must stop at a limit | A new function of the type `StopCheck` |
 | Several evaluations read the same call to a live system | A function that saves what each call returned and replays it, so the system is called once per input |
 | The reports are saved, compared with an earlier read, or written as JSON | A function that takes a `ReadReport`, beside `render_read_report` |
