@@ -293,3 +293,10 @@ def test_text_of_format_1_written_by_hand_is_read() -> None:
     metric = report.metric_reports[0]
     assert (metric.outcome, metric.degraded.share) == (Outcome.INELIGIBLE, 1.0)
     assert metric.response_failure_kinds == {(ResponseState.ERRORED, "refused"): 1}
+
+
+def test_text_of_format_1_that_lacks_a_field_is_refused_by_the_field() -> None:
+    text = TEXT_OF_FORMAT_1.replace('"cases_of_scores": {}, ', "")
+
+    with pytest.raises(ValueError, match="lacks the field 'cases_of_scores'"):
+        read_report_from_json(text)

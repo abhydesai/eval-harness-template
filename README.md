@@ -291,14 +291,25 @@ with an error that names the response. A metric's number and scores must be fini
 ### Compare two reads
 
 `compare_reads`, in `eval_harness/compare_reads.py`, takes two reads of the same
-evaluation, such as a saved read of the system before a change and a read after it:
+evaluation: a baseline, such as a read saved before the system changed, and a
+candidate, a new read of the changed system. The evaluation itself must be the same in
+both: its cases, what they expect, its scorers and its number of runs.
 
 ```python
-from eval_harness.compare_reads import compare_reads
+from pathlib import Path
 
-comparison = compare_reads(baseline=saved, candidate=report)
-for metric in comparison.metrics:
-    print(metric.metric_name, metric.fail_to_pass, metric.pass_to_fail, metric.p_value)
+from eval_harness.compare_reads import compare_reads
+from eval_harness.run_read import run_read
+from eval_harness.save_read_report import read_report_from_json
+
+baseline = read_report_from_json(Path("baseline.json").read_text(encoding="utf-8"))
+candidate = run_read(evaluation, changed_system, settings)
+for metric in compare_reads(baseline, candidate).metrics:
+    print(metric.metric_name, metric.paired_count, metric.p_value)
+    print("  fail to pass:", metric.fail_to_pass)
+    print("  pass to fail:", metric.pass_to_fail)
+    print("  scored in the baseline only:", metric.only_in_baseline)
+    print("  scored in the candidate only:", metric.only_in_candidate)
 ```
 
 For each metric it pairs the observations that have a score in both reads, by their
@@ -306,6 +317,10 @@ ids. It gives the pairs that went from fail to pass and from pass to fail, the m
 difference of the scores, and the p-value of McNemar's exact test on the two counts of
 changed pairs. There is no p-value when a score is not 0 or 1, or when two pairs share
 a case, as the runs of one case do.
+
+The test covers the pairs only. A case that passed in the baseline and has no score in
+the candidate, because its call failed, is not a change from pass to fail. It is listed
+as scored in the baseline only, and it lowers the candidate's completeness.
 
 ## Swap points
 

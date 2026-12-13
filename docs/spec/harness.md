@@ -686,6 +686,8 @@ A saved read
     place to turn a value into a JSON value. A metric's number, lower bound and
     scores must be finite, and a report with one that is not is refused with a
     `ValueError`. Text whose `format` is not the number 1 is refused, true included.
+    Text of format 1 that lacks a field, as text written before a field was added
+    does, is refused with a `ValueError` that names the field.
     Writing the text to a file, and reading it from one, is the caller's.
 
 A comparison of two reads
@@ -709,4 +711,4 @@ A comparison of two reads
     pair, and when two pairs share a case, because the test takes the pairs as
     independent. With `one_observation_per_case_per_run` and more than one run, the
     runs of one case share the case. `p_value_of_changes` gives the same number
-    from the two counts.
+    from the two counts, and refuses a count below 0.

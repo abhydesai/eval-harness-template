@@ -46,14 +46,26 @@ def read_report_to_json(report: ReadReport) -> str:
 def read_report_from_json(text: str) -> ReadReport:
     """Give the read report held in text that `read_report_to_json` wrote.
 
-    Text of another format number is refused. Beyond that the text is trusted to be
-    what this module wrote: a missing key or an unknown state raises as Python does.
+    Text of another format number is refused, and so is text that lacks a field: the
+    layout of format 1 gained fields before the first version that holds it. Beyond
+    that the text is trusted to be what this module wrote: an unknown state or a
+    value of the wrong type raises as Python does.
     """
     saved = json.loads(text)
     # True equals 1 in Python, so the type is checked as well as the number.
     is_this_format = isinstance(saved, dict) and type(saved.get("format")) is int
     if not is_this_format or saved["format"] != FORMAT:
         raise ValueError(f"the text is not a saved read of format {FORMAT}")
+    try:
+        return _read_report_from_saved(saved)
+    except KeyError as missing:
+        raise ValueError(
+            f"the saved read lacks the field {missing}: it was written by an earlier "
+            "layout, so save the read again"
+        ) from missing
+
+
+def _read_report_from_saved(saved: Mapping[str, Any]) -> ReadReport:
     responses = [_response_from_json(response) for response in saved["responses"]]
     case_statuses = {
         (status["run"], status["case_id"]): CaseStatus(status["status"])
