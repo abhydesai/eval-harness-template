@@ -194,7 +194,7 @@ def one_observation_per_case(response_names: Sequence[str]) -> PlanObservations:
     """Plan one observation for each case, gathering the named responses of every run.
 
     A scorer can then grade a case over its runs: whether it passed in every run, or
-    in one of them. A run whose response failed makes the observation Degraded.
+    in one of them. A run whose response failed leaves the observation not Complete.
     """
 
     def plan(cases: Sequence[Case], runs: int) -> Sequence[PlannedObservation]:

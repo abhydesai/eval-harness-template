@@ -383,3 +383,29 @@ built.
 - Rejected or not built: giving `SystemUnderTest` the run number, since a system at
   inference is given the input only; ready-made scorers for "every run" and "any run",
   since each is one line over the responses and what counts as a pass is the eval's.
+
+### 2026-12-13: a correction to the entry on a plan of one observation per case
+
+- Why: the entry above, "a plan of one observation per case over all its runs", says
+  a run that failed makes the case's observation Degraded. By the assembly rules it is
+  Degraded only when one of the gathered responses is present. A case that no run
+  reached, or that timed out in every run, has an Absent observation. In both the
+  observation is not Complete and the case has no score, which is what the helper is
+  for. The entry stays as written, since this log is only added to.
+- Rejected or not built: nothing. The code already followed the assembly rules, and
+  the text of rule 33 and the helper's docstring were corrected.
+
+### 2026-12-13: a read is saved as JSON text, with each response's value
+
+- Why: an earlier number can only be looked at again, or compared with a new one, if
+  the read that gave it was kept. `read_report_to_json` gives the whole `ReadReport`
+  as text and `read_report_from_json` gives it back equal. The values are saved
+  because a person who looks at a failed case needs the output that was scored. They
+  must be JSON values, so that the report read back equals the one saved, and a
+  reader can turn a value into one. The text carries a format number, so a later
+  layout can be told from this one.
+- Rejected or not built: leaving the values out, which allows any value and loses the
+  outputs; a function given by the caller that turns a value into JSON, since the
+  reader is already that place; `pickle`, since the text should be readable by a
+  person and by another program; writing the file, since where a read is kept is the
+  caller's.

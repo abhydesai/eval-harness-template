@@ -24,6 +24,7 @@ entailment model, whose packages are in an optional dependency group.
 | `eval_harness/interval_of_scores.py` | The standard error and the 95% interval of a mean of scores, with cases as the unit, and the number of cases needed for a margin |
 | `eval_harness/run_read.py` | The one entry point |
 | `eval_harness/render_read_report.py` | A read report as text |
+| `eval_harness/save_read_report.py` | A read report as JSON text, and the read report that such text holds |
 | `example/recorded_agent_outputs.json` | Eight made-up tasks for an agent, each with the tool calls and the answer expected of it and the output recorded for it |
 | `example/recorded_agent.py` | The tasks, their cases, and the system under test, which returns the output recorded for a case |
 | `example/tool_call_accuracy_eval.py` | The eval of the agent's tool calls, with a metric over all the tasks and one for each tool |
@@ -370,7 +371,18 @@ def run_read(
 ) -> ReadReport: ...
 
 
+def count_case_statuses(
+    case_statuses: Mapping[tuple[int, str], CaseStatus],
+) -> Mapping[CaseStatus, int]: ...
+
+
 def render_read_report(report: ReadReport) -> str: ...
+
+
+def read_report_to_json(report: ReadReport) -> str: ...
+
+
+def read_report_from_json(text: str) -> ReadReport: ...
 ```
 
 ## How a read proceeds
@@ -623,6 +635,25 @@ Plans
 33. `one_observation_per_case` plans one observation for each case, with the case's id
     as its id, which gathers the named responses of every run. A scorer is then given
     a case's responses over all the runs, and can grade whether the case passed in
-    every run or in one of them. A response that failed in one run makes the case's
-    observation Degraded, by the assembly rules, so the case has no score. Each case
-    is one unit of the interval of rule 31.
+    every run or in one of them. A response that failed in one run keeps the case's
+    observation from being Complete, so the case has no score. By the assembly rules
+    the observation is Degraded when one of its responses is present, and Absent
+    when none is. Each case is one unit of the interval of rule 31.
+
+A saved read
+
+34. `read_report_to_json` gives a `ReadReport` as JSON text, and
+    `read_report_from_json` gives the report held in such text, equal to the one that
+    was saved. The text is one object: `format`, which is 1; `eval_name`; `responses`,
+    a list with the run, the case id, the name, the state, the value and the kind of
+    each response; `case_statuses`, a list with the run, the case id and the status
+    of each case; and `metric_reports`, a list with every field of each
+    `MetricReport`. A state, a status and an outcome are saved by their names in the
+    measurement rules, such as "Not returned". `response_failure_kinds` is a list
+    with the state, the kind and the count of each entry, because a JSON key is text.
+    `case_status_counts` is not saved, and is counted again on reading. A response's
+    value is saved as it is, so it must be a JSON value that reads back equal: a
+    tuple, a key that is not text, a number that is not finite and an object of a
+    class are refused with a `ValueError` that names the response. An eval's reader
+    is the place to turn a value into a JSON value. Text whose `format` is not 1 is
+    refused. Writing the text to a file, and reading it from one, is the caller's.

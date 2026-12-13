@@ -33,6 +33,8 @@ any other program. Nothing in the project belongs to one kind of system or one d
 - **An interval around the number.** The report gives the lower bound of a 95% interval
   around a scorer's mean, by the normal approximation. The runs of one case count as
   one unit in it.
+- **A saved read.** A read's report is given as JSON text and read back from it, with
+  every response, score and count.
 - **A number only when the data allows it.** Each metric has a completeness floor. The
   report says whether the metric gets a number and how the number stands against its
   target.
@@ -209,10 +211,12 @@ responses from every run, for a metric such as the share of cases that pass in e
 run. The example's evaluations have one run and use the first.
 
 For a metric with a scorer the report also gives the lower bound of a 95% interval
-around the number, when two or more cases have a Complete observation. A bar can compare
-that lower bound with the target in place of the number. `cases_needed_for_margin`, in
-`eval_harness/interval_of_scores.py`, gives the number of cases an interval of a wanted
-width needs: 97 for 0.1 to each side of a pass rate.
+around the number, when the Complete observations are of two or more units. The
+observations that gather responses of the same cases are one unit, so the runs of one
+case are one unit. A bar can compare that lower bound with the target in place of the
+number. `cases_needed_for_margin`, in `eval_harness/interval_of_scores.py`, gives the
+number of cases an interval of a wanted width needs: 97 for 0.1 to each side of a pass
+rate.
 
 A metric whose number is not a mean of scores has a
 calculation in place of the scorer: `calculate`, a function that is given all the
@@ -262,6 +266,25 @@ agent made as many calls as the task expects.
 To write an evaluation of your own, copy one of the two example files, name its
 responses, write a reader for each, and pass your system to `run_read` in place of
 `replay_recorded_outputs`, as `example/__main__.py` does.
+
+### Save a read
+
+`read_report_to_json`, in `eval_harness/save_read_report.py`, gives a read's report as
+JSON text, and `read_report_from_json` gives back the same report from the text:
+
+```python
+from pathlib import Path
+
+from eval_harness.save_read_report import read_report_from_json, read_report_to_json
+
+Path("read.json").write_text(read_report_to_json(report), encoding="utf-8")
+saved = read_report_from_json(Path("read.json").read_text(encoding="utf-8"))
+```
+
+The text holds every response with its state and its value, every case's status, and
+every field of each metric's report. A response's value must be a JSON value, as the
+example's are, and a reader can turn one into that. A value that is not one is refused
+with an error that names the response.
 
 ## Swap points
 

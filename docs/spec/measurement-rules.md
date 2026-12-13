@@ -242,10 +242,10 @@ For each metric:
 - The lower bound of the number's interval, when the outcome is Evaluable. For a metric
   with a scorer the harness works it out from the scores, as the lower end of a 95%
   interval around their mean, when the Complete observations are of two or more
-  cases. The runs of one case count as one unit in it, because a case that fails in
-  one run tends to fail in the next. There is no interval when two units share a
-  case. For a metric with a calculation it is the one the calculation returned, if
-  any.
+  units. The observations that gather responses of the same cases are one unit. So
+  the runs of one case count as one unit, because a case that fails in one run
+  tends to fail in the next. There is no interval when two units share a case. For
+  a metric with a calculation it is the one the calculation returned, if any.
 - The outcome.
 - The number against its target, when the outcome is Evaluable and the metric has a
   bar, in the words the bar sets.

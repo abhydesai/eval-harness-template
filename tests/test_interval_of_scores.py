@@ -195,8 +195,9 @@ def test_observations_that_share_a_case_across_units_give_no_interval() -> None:
     scores = {"a and b, run 1": 1.0, "a and c, run 1": 0.0}
 
     plain = report_metric(metric_scoring(scores), observations)
+    # No score is written for the metric with a bar, so a call of its scorer would raise.
     with_a_bar = report_metric(
-        metric_scoring(scores, bar_on_the_lower_bound(0.5)), observations
+        metric_scoring({}, bar_on_the_lower_bound(0.5)), observations
     )
 
     assert (plain.number, plain.lower_bound) == (0.5, None)

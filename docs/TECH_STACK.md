@@ -26,7 +26,9 @@ Update it in the same change that adds or replaces a choice.
 - A daemon thread per call for the time-out. It works for any ordinary function, and it
   cannot keep the program from ending. `asyncio` would make every system under test
   asynchronous.
-- No database and no saved read. A read returns its report as data.
+- No database. A read returns its report as data, and `save_read_report.py` gives it
+  as JSON text with the standard library's `json`. Where the text is kept is the
+  caller's.
 - `uv` to run the example and the tests. It is the Python tool in
   `docs/agents/CHECKS.md`.
 - pytest, `ruff` and `ty` for the checks, as `docs/agents/CHECKS.md` gives for a Python

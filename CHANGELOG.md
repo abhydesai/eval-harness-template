@@ -8,6 +8,10 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- A read can be saved: `read_report_to_json` gives a `ReadReport` as JSON text, and
+  `read_report_from_json` gives back the report that was saved. Each response's value
+  is saved, so it must be a JSON value. `run_read.py` has a new function,
+  `count_case_statuses`.
 - `one_observation_per_case` plans one observation for each case over all its runs, so
   a scorer can grade whether a case passed in every run or in one of them.
 - For a metric with a scorer, `MetricReport.lower_bound` is the lower end of a 95%

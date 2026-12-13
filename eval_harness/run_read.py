@@ -51,14 +51,19 @@ def run_read(
         )
         for metric in evaluation.metrics
     )
-    counts = Counter(collected.case_statuses.values())
     return ReadReport(
         eval_name=evaluation.name,
         responses=collected.responses,
         case_statuses=collected.case_statuses,
-        # All three statuses, those of no case included. Read-only, as the rest is.
-        case_status_counts=MappingProxyType(
-            {status: counts[status] for status in CaseStatus}
-        ),
+        case_status_counts=count_case_statuses(collected.case_statuses),
         metric_reports=metric_reports,
     )
+
+
+def count_case_statuses(
+    case_statuses: Mapping[tuple[int, str], CaseStatus],
+) -> Mapping[CaseStatus, int]:
+    """Count the cases in each status, over all runs."""
+    counts = Counter(case_statuses.values())
+    # All three statuses, those of no case included. Read-only, as the rest is.
+    return MappingProxyType({status: counts[status] for status in CaseStatus})
