@@ -269,7 +269,8 @@ TEXT_OF_FORMAT_1 = """
   "case_statuses": [{"run": 1, "case_id": "a", "status": "Completed"}],
   "metric_reports": [
     {"metric_name": "made-up", "outcome": "Ineligible", "number": null,
-     "lower_bound": null, "against_target": null, "scores": {},
+     "lower_bound": null, "against_target": null, "has_bar": false,
+     "bar_met": null, "scores": {},
      "score_reasons": {}, "cases_of_scores": {}, "completeness": 0.0,
      "completeness_floor": 0.5,
      "planned_count": 1, "complete_count": 0,

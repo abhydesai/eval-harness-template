@@ -138,6 +138,8 @@ def _metric_report_to_json(report: MetricReport) -> dict[str, Any]:
         "number": report.number,
         "lower_bound": report.lower_bound,
         "against_target": report.against_target,
+        "has_bar": report.has_bar,
+        "bar_met": report.bar_met,
         "scores": dict(report.scores),
         "score_reasons": dict(report.score_reasons),
         "cases_of_scores": {
@@ -169,6 +171,8 @@ def _metric_report_from_json(saved: Mapping[str, Any]) -> MetricReport:
         number=saved["number"],
         lower_bound=saved["lower_bound"],
         against_target=saved["against_target"],
+        has_bar=saved["has_bar"],
+        bar_met=saved["bar_met"],
         scores=MappingProxyType(saved["scores"]),
         score_reasons=MappingProxyType(saved["score_reasons"]),
         cases_of_scores=MappingProxyType(
