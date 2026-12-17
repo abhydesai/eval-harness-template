@@ -8,6 +8,8 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+## 2026-12-17
+
 - The example has a fourth eval, of citation support: `example/citation_support_eval.py`
   reads eleven recorded answers of an application that answers from retrieved passages
   and cites them, and gives the share of each answer's cited sentences that the cited
