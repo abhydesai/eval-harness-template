@@ -224,6 +224,15 @@ def test_the_reader_takes_an_answer_or_passages_in_another_shape_as_the_wrong_sh
     assert isinstance(READ(output), WrongShape)
 
 
+def test_an_empty_answer_has_its_own_reason_apart_from_one_that_is_not_text() -> None:
+    assert READ({"answer": " ", "passages": PASSAGES}) == WrongShape(
+        "the answer is empty"
+    )
+    assert READ({"answer": 7, "passages": PASSAGES}) == WrongShape(
+        "the answer is not text"
+    )
+
+
 def test_the_read_is_saved_and_read_back_unchanged() -> None:
     report = read_of_the_records()
 

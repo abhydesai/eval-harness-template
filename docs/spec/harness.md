@@ -565,7 +565,7 @@ with its text and its markers, and the passages by number. The built splitter,
 or the end of the text follows. Markers that follow the end belong to the sentence that
 ended. A full stop inside a number is not an end, and a short form with a space after
 it, such as "e.g. ", is taken as one. The response is the wrong shape when the answer
-is not text or has no sentence, when the passages are not a list of a whole number with
+is not text, is empty or has no sentence, when the passages are not a list of a whole number with
 a text or a number repeats, and when a marker's number is not among the passages.
 
 A cited sentence is a sentence with one marker or more. It is supported when

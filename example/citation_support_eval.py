@@ -49,8 +49,10 @@ def read_cited_answer(split: SplitIntoSentences) -> Reader:
         if not isinstance(recorded_output, dict) or "answer" not in recorded_output:
             return NotHere()
         answer = recorded_output["answer"]
-        if not isinstance(answer, str) or not answer.strip():
+        if not isinstance(answer, str):
             return WrongShape("the answer is not text")
+        if not answer.strip():
+            return WrongShape("the answer is empty")
         passages = _passages_by_number(recorded_output.get("passages"))
         if passages is None:
             return WrongShape("the passages are not numbers with texts, each number once")
