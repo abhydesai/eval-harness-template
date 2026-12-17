@@ -8,6 +8,16 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- The eval of the example's judge takes either kind of pair. `judge_agreement_eval`
+  and `load_labelled_pairs` take a `KindOfPair`: `ANSWER_PAIRS`, as before, or
+  `PASSAGE_PAIRS`, twelve pairs of a passage and a sentence in
+  `example/labelled_passage_pairs.json`, each labelled supported or not by hand.
+  `AnswerPair` is now `TextPair`, the fields of `LabelledPair` are `first`, `second`
+  and `label`, and `LABELS_FILE` is `ANSWER_PAIRS.labels_file`.
+- `example/sentence_is_supported.py` judges a sentence against the passages it cites
+  with the example's entailment model, and `keeping_its_results` keeps the model's
+  score for each pair of texts.
+
 ## 2026-12-13
 
 - The example has a third eval, of its judge: `example/judge_agreement_eval.py` runs

@@ -33,7 +33,9 @@ entailment model, whose packages are in an optional dependency group.
 | `example/end_result_correctness_eval.py` | The eval of the agent's final answers |
 | `example/answer_is_entailed.py` | The check of an answer with an entailment model |
 | `example/labelled_answer_pairs.json` | Twelve made-up pairs of an expected answer and a given answer, each labelled right or wrong by hand |
-| `example/judge_agreement_eval.py` | The eval of the check of an answer against those labels: its true positive rate, its true negative rate and Cohen's kappa |
+| `example/labelled_passage_pairs.json` | Twelve made-up pairs of a passage and a sentence, each labelled supported or not by hand |
+| `example/sentence_is_supported.py` | The check of a sentence against the passages it cites, with the same entailment model, and a wrapper that keeps the model's score for each pair of texts |
+| `example/judge_agreement_eval.py` | The eval of a judge against the labels of either file: its true positive rate, its true negative rate and Cohen's kappa |
 | `example/__main__.py` | `uv run --group entailment python -m example` runs one read of each of the three evals, prints their reports, and ends with exit code 1 when a metric misses its bar |
 
 ## Types
@@ -763,7 +765,11 @@ The eval of the judge
 
 38. `judge_agreement_eval` plans the true positive rate over the pairs labelled right
     and the true negative rate over the pairs labelled wrong, and a score of 0 has
-    the reason "judged" one way, "labelled" the other. `cohens_kappa` gives the
+    the reason "judged" one way, "labelled" the other. It takes a `KindOfPair`,
+    which names the eval, the file of labelled pairs, the file's three keys and the
+    two words of a label: `ANSWER_PAIRS`, with "right" and "wrong", or
+    `PASSAGE_PAIRS`, with "supported" and "not supported". The judge is given the two
+    texts of a pair in the order of the keys. `cohens_kappa` gives the
     share of Complete pairs whose verdict is the label, less the agreement by chance,
     over one less the agreement by chance. The agreement by chance is the product of
     the two shares of right, of the verdicts and of the labels, plus the product of
