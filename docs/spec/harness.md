@@ -36,7 +36,11 @@ entailment model, whose packages are in an optional dependency group.
 | `example/labelled_passage_pairs.json` | Twelve made-up pairs of a passage and a sentence, each labelled supported or not by hand |
 | `example/sentence_is_supported.py` | The check of a sentence against the passages it cites, with the same entailment model, and a wrapper that keeps the model's score for each pair of texts |
 | `example/judge_agreement_eval.py` | The eval of a judge against the labels of either file: its true positive rate, its true negative rate and Cohen's kappa |
-| `example/__main__.py` | `uv run --group entailment python -m example` runs one read of each of the three evals, prints their reports, and ends with exit code 1 when a metric misses its bar |
+| `example/recorded_rag_outputs.json` | Eleven made-up questions on a city library's rules, each with the answer and the numbered passages an application returned for it |
+| `example/recorded_rag_application.py` | The records, their cases, and the system under test, which returns the output recorded for a case |
+| `example/split_cited_sentences.py` | An answer's text split into sentences, each with the citation markers it carries |
+| `example/citation_support_eval.py` | The eval of an application's citations, with three metrics over one observation per answer |
+| `example/__main__.py` | `uv run --group entailment python -m example` runs one read of each of the five evals, prints their reports, and ends with exit code 1 when a metric misses its bar |
 
 ## Types
 
@@ -543,6 +547,70 @@ For the Madrid task and the Berlin task the `final_answer` reader reports the sa
 thing, that the answer is not here. The harness makes it Skipped for the Madrid task,
 because that case completed, and Not reached for the Berlin task, because it did not.
 
+### The eval of citation support
+
+A fourth eval, `citation_support_eval`, is for an application that answers a question
+from retrieved passages and cites them. `example/recorded_rag_outputs.json` holds
+eleven records, made up and written by hand. A recorded output holds `answer`, the text
+with markers such as `[1]`; `passages`, each with its `number` and `text`; and
+`finished`. `replay_recorded_rag_outputs` is the system under test, and a case expects
+nothing: an answer is checked against its own passages. The process has completed when
+the output says the application finished and holds an answer, so an answer that is not
+there is Not reached.
+
+The one response is `answer_with_passages`. Its reader splits the answer into sentences
+with `SplitIntoSentences`, a swap point of the example, and gives the sentences, each
+with its text and its markers, and the passages by number. The built splitter,
+`split_at_sentence_ends`, ends a sentence at a full stop, "!" or "?" that white space
+or the end of the text follows. Markers that follow the end belong to the sentence that
+ended. A full stop inside a number is not an end, and a short form with a space after
+it, such as "e.g. ", is taken as one. The response is the wrong shape when the answer
+is not text, is empty or has no sentence, when the passages are not a list of a whole number with
+a text or a number repeats, and when a marker's number is not among the passages.
+
+A cited sentence is a sentence with one marker or more. It is supported when
+`SentenceIsSupported` says so. The built one, `sentence_is_supported`, asks the
+entailment model whether the texts of the cited passages, joined in the order of their
+numbers, entail the sentence without its markers, at the same threshold as the check of
+an answer. `keeping_its_results` wraps the model so that it is asked once for each
+premise and hypothesis.
+
+Each metric plans one observation per record, gathering `answer_with_passages`, with a
+floor of 0.8.
+
+| Metric | Score of one answer | Number | Bar |
+|---|---|---|---|
+| Cited sentences that are supported | The share of its cited sentences that are supported, and 0 for an answer with no cited sentence. The reason gives the sentences that are not supported | The mean of the scores | At or above 0.8, on the number, with at least 5 Complete observations |
+| Answers with every cited sentence supported | 1 when the first metric's score is 1, and 0 when it is not, with the same reason. `all_or_nothing` builds it from the first metric's scorer | The share of answers | None |
+| Sentences that carry a citation | The share of its sentences that are cited | The mean of the scores | None |
+
+What the eleven records hold, and what the read makes of them with the judge written
+in the test:
+
+| Record | The recorded output | Sentences | Cited | Supported | `answer_with_passages` |
+|---|---|---|---|---|---|
+| `every-sentence-supported` | Two sentences, each with its passage | 2 | 2 | 2 | Succeeded |
+| `one-sentence-supported` | One sentence with its passage | 1 | 1 | 1 | Succeeded |
+| `one-of-three-not-supported` | The third sentence gives a figure its passage does not | 3 | 3 | 2 | Succeeded |
+| `marker-on-the-wrong-passage` | The second sentence is true of passage 2 and marked `[1]` | 2 | 2 | 1 | Succeeded |
+| `two-passages-for-one-sentence` | The first sentence is marked `[1][2]` and needs both | 2 | 2 | 2 | Succeeded |
+| `sentence-with-no-marker` | The second of three sentences has no marker | 3 | 2 | 2 | Succeeded |
+| `no-sentence-cited` | Two sentences and no marker | 2 | 0 | 0 | Succeeded |
+| `marker-after-the-full-stop` | Each marker follows its sentence's full stop | 2 | 2 | 2 | Succeeded |
+| `cited-sentence-not-supported` | One cited sentence its passage denies, and one with no marker | 2 | 1 | 0 | Succeeded |
+| `marker-with-no-passage` | A marker `[4]` and three passages | | | | Malformed |
+| `application-did-not-finish` | `finished` is false and there is no answer | | | | Not reached |
+
+| Metric | Planned | Complete | Number |
+|---|---|---|---|
+| Cited sentences that are supported | 11 | 9 | 37/54 |
+| Answers with every cited sentence supported | 11 | 9 | 5/9 |
+| Sentences that carry a citation | 11 | 9 | 43/54 |
+
+A fifth eval is `judge_agreement_eval` with `PASSAGE_PAIRS`: it evaluates
+`SentenceIsSupported` on the twelve pairs of `example/labelled_passage_pairs.json`, six
+of each label, with the same three metrics as the third eval.
+
 ## Rules
 
 Each rule is checked by one or more tests. The tests use small systems written inside
@@ -653,7 +721,7 @@ The whole
 27. No module of `eval_harness` imports `example`, and `pyproject.toml` lists no
     package the harness needs at run time. The packages of the example's entailment
     model are in a dependency group that only the example's own read installs.
-28. The example's three reads, with a stand-in written in the test for the entailment
+28. The example's five reads, with a stand-in written in the test for the entailment
     model, run with no network and no key, and give the outcomes, the numbers and the
     counts written in the test.
 29. `case_status_counts` holds, over all runs, the number of cases in each of the three
@@ -780,3 +848,25 @@ The eval of the judge
     verdict that is not true or false is Malformed, and one that is not there is Not
     reached. The kappa is worked out in whole numbers with one division, so a kappa
     equal to the target meets the bar.
+
+The eval of citation support
+
+39. `split_at_sentence_ends` ends a sentence at a full stop, "!" or "?" that white
+    space or the end of the text follows, and not at a full stop inside a number.
+    Markers before the end, and markers after it up to the next sentence's first
+    word, belong to the sentence. A sentence's markers hold each number once, rising,
+    and its text holds no marker. Text after the last end is a sentence, and an
+    answer of white space or markers alone has none.
+40. `citation_support_eval` scores an answer by the share of its cited sentences that
+    `SentenceIsSupported` says are supported, given the texts of the cited passages
+    joined by a space in the order of their numbers. An answer with no cited sentence
+    scores 0 with the reason "no sentence carries a citation", and a score below 1
+    has the reason "not supported:" and the sentences in double quotes. The second
+    metric's score is 1 when the first's is 1 and 0 when it is not, with the same
+    reason. The third metric's score is the share of the answer's sentences that
+    have a marker. An output with no answer is not completed, so its response is Not
+    reached. A marker whose number is not among the passages, an answer that is not
+    text or has no sentence, and passages in another shape are Malformed.
+41. `sentence_is_supported` says yes at the example's threshold and no below it, and
+    gives the model the passages as the premise and the sentence as the hypothesis.
+    `keeping_its_results` asks the model once for each premise and hypothesis.

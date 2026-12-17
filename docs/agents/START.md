@@ -31,13 +31,13 @@ the answers.
 ## 2. Run the example as it is
 
 Follow "Run the example" in `README.md`. Then read `docs/spec/measurement-rules.md`
-with the person's system in mind, and show the person the three printed reports and the
+with the person's system in mind, and show the person the five printed reports and the
 table of tasks in "The example" of `docs/spec/harness.md`. This shows the person what
 they start from: the states, completeness, the outcomes and the lines of a report.
 
-Go on when the command has printed its three reports. If the entailment model's packages
+Go on when the command has printed its five reports. If the entailment model's packages
 cannot be installed or its weights cannot be downloaded, run `npm test`, which runs
-the same three reads with a stand-in for the model. When it passes, show the person the
+the same five reads with a stand-in for the model. When it passes, show the person the
 reports printed in "Run the example" of `README.md`, go on, and take the reason to
 step 3 as one of the answers.
 
@@ -56,6 +56,7 @@ common differences.
 | A metric's unit is one input across all its runs, for example whether it passed in every run | `one_observation_per_case` as the metric's plan |
 | A metric's unit is something else, for example two inputs compared | A new function of the type `PlanObservations` |
 | An output is free text with an expected answer | The example's `answer_is_entailed`, as it is |
+| An output is an answer that cites retrieved passages | The example's `citation_support_eval`, with a function that returns the application's answer and passages in the shape of `example/recorded_rag_outputs.json` |
 | An output is judged by a model API | A function of the type `AnswerMatches`, or the scorer's own code |
 | The judge must be checked against labels given by people | The example's `judge_agreement_eval`, as it is, on the person's own labelled pairs in place of `example/labelled_answer_pairs.json`. The pairs need one or more of each label, or the eval is refused before any call |
 | Outputs are compared exactly | A scorer that compares them. The entailment model, its module and its dependency group are deleted with the example that uses them |
