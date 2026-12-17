@@ -343,7 +343,7 @@ The numbers of the read, worked out by hand from the table of task 3:
 
 | Metric | Planned | Complete | Number |
 |---|---|---|---|
-| Cited sentences that are supported | 11 | 9 | 43/54 |
+| Cited sentences that are supported | 11 | 9 | 37/54 |
 | Answers with every cited sentence supported | 11 | 9 | 5/9 |
 | Sentences that carry a citation | 11 | 9 | 43/54 |
 
