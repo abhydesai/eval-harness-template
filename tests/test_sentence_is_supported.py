@@ -36,6 +36,15 @@ def test_the_file_holds_six_passage_pairs_of_each_label() -> None:
     assert len(PAIRS) == len({pair.id for pair in PAIRS}) == 12
 
 
+def test_a_passage_pair_holds_the_passage_first_and_the_sentence_second() -> None:
+    # Written out here, and not read from the file, so that swapped keys are noticed.
+    pair = next(pair for pair in PAIRS if pair.id == "opening-hours-denied")
+
+    assert pair.first.startswith("The central library opens at 9 in the morning")
+    assert pair.second == "The central library is open on Sunday."
+    assert pair.label is False
+
+
 def test_a_sentence_is_supported_at_the_threshold_and_not_below_it() -> None:
     at_the_threshold = sentence_is_supported(lambda *_: ENTAILMENT_THRESHOLD)
     just_below = sentence_is_supported(

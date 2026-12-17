@@ -12,8 +12,10 @@ the same day adds a number, as in `2026-12-04.1`.
   and `load_labelled_pairs` take a `KindOfPair`: `ANSWER_PAIRS`, as before, or
   `PASSAGE_PAIRS`, twelve pairs of a passage and a sentence in
   `example/labelled_passage_pairs.json`, each labelled supported or not by hand.
-  `AnswerPair` is now `TextPair`, the fields of `LabelledPair` are `first`, `second`
-  and `label`, and `LABELS_FILE` is `ANSWER_PAIRS.labels_file`.
+  `AnswerPair` is now `TextPair`, and the fields of `LabelledPair` are `first`, `second`
+  and `label`. `LABELS_FILE` is removed. To read answer pairs from a file of your own,
+  give `load_labelled_pairs` the result of
+  `dataclasses.replace(ANSWER_PAIRS, labels_file=path)`.
 - `example/sentence_is_supported.py` judges a sentence against the passages it cites
   with the example's entailment model, and `keeping_its_results` keeps the model's
   score for each pair of texts.
