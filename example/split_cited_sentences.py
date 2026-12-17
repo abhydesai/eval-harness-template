@@ -25,9 +25,11 @@ _SENTENCE_END = re.compile(r"[.!?](?:\s*\[\d+\])*(?=\s|$)")
 
 
 def split_at_sentence_ends(answer: str) -> list[Sentence]:
-    """Split an answer at each full stop, "!" or "?" that white space or the end follows.
+    """Split an answer at each full stop, "!" or "?" that ends a sentence.
 
-    A plain rule, and not every case of English: a full stop inside a number, as in
+    An end is followed, after any markers, by white space or the end of the text.
+
+    It is a plain rule, and not every case of English: a full stop inside a number, as in
     "9.30", is not an end, and a short form with a space after it, such as "e.g. ", is
     taken as one. A splitter of a language library takes its place where that matters.
     """

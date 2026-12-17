@@ -243,6 +243,8 @@ class ReadSettings:
 | The output | `render_read_report` | It takes a `ReadReport` and changes nothing in it |
 | The cases | `cases_of`, from the tasks in the example's file, with what each eval expects of a task | Each case has an id that no other case has |
 | `AnswerMatches`, in the example | `answer_is_entailed`, with the entailment model | It takes the expected answer and the agent's answer, and returns whether the agent's answer is right |
+| `SentenceIsSupported`, in the example | `sentence_is_supported`, with the entailment model | It takes the text of the passages a sentence cites and the sentence without its markers, and returns whether the passages support the sentence |
+| `SplitIntoSentences`, in the example | `split_at_sentence_ends` | It takes an answer's text and returns its sentences in order, each with its text without markers and the numbers of its markers, each once and rising |
 
 A replacement is passed to `run_read` or built before it. No module of the harness
 changes. `AnswerMatches` belongs to the example's second eval and not to the harness:
@@ -561,9 +563,9 @@ there is Not reached.
 The one response is `answer_with_passages`. Its reader splits the answer into sentences
 with `SplitIntoSentences`, a swap point of the example, and gives the sentences, each
 with its text and its markers, and the passages by number. The built splitter,
-`split_at_sentence_ends`, ends a sentence at a full stop, "!" or "?" that white space
-or the end of the text follows. Markers that follow the end belong to the sentence that
-ended. A full stop inside a number is not an end, and a short form with a space after
+`split_at_sentence_ends`, ends a sentence at a full stop, "!" or "?" that is followed,
+after any markers, by white space or the end of the text. Those markers belong to the
+sentence that ended. A full stop inside a number is not an end, and a short form with a space after
 it, such as "e.g. ", is taken as one. The response is the wrong shape when the answer
 is not text, is empty or has no sentence, when the passages are not a list of a whole number with
 a text or a number repeats, and when a marker's number is not among the passages.
@@ -851,8 +853,9 @@ The eval of the judge
 
 The eval of citation support
 
-39. `split_at_sentence_ends` ends a sentence at a full stop, "!" or "?" that white
-    space or the end of the text follows, and not at a full stop inside a number.
+39. `split_at_sentence_ends` ends a sentence at a full stop, "!" or "?" that is
+    followed, after any markers, by white space or the end of the text, and not at a
+    full stop inside a number.
     Markers before the end, and markers after it up to the next sentence's first
     word, belong to the sentence. A sentence's markers hold each number once, rising,
     and its text holds no marker. Text after the last end is a sentence, and an
