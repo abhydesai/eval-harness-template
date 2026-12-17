@@ -1,0 +1,131 @@
+[
+  {
+    "id": "every-sentence-supported",
+    "question": "How long can I keep a book, and can I renew it?",
+    "recorded_output": {
+      "answer": "A book is lent for 21 days [1]. The loan can be renewed twice, for 7 days each time [2].",
+      "passages": [
+        {"number": 1, "text": "Books are lent for 21 days. A book that another member has reserved cannot be renewed."},
+        {"number": 2, "text": "A loan can be renewed twice, for 7 days each time. Renewals are made at the desk or online."}
+      ],
+      "finished": true
+    }
+  },
+  {
+    "id": "one-sentence-supported",
+    "question": "Is the central library open on Sunday?",
+    "recorded_output": {
+      "answer": "The central library is closed on Sunday [1].",
+      "passages": [
+        {"number": 1, "text": "The central library opens at 9 in the morning from Monday to Saturday. It is closed on Sunday."}
+      ],
+      "finished": true
+    }
+  },
+  {
+    "id": "one-of-three-not-supported",
+    "question": "What does printing cost, and how long is a print job kept?",
+    "recorded_output": {
+      "answer": "A page in black and white costs 10 cents [1]. A page in colour costs 50 cents [1]. A print job is kept for 48 hours [2].",
+      "passages": [
+        {"number": 1, "text": "A page in black and white costs 10 cents, and a page in colour costs 50 cents."},
+        {"number": 2, "text": "Members print from the library's computers and from their own devices. A print job is kept for 24 hours."}
+      ],
+      "finished": true
+    }
+  },
+  {
+    "id": "marker-on-the-wrong-passage",
+    "question": "What does a library card cost?",
+    "recorded_output": {
+      "answer": "A library card is free for people who live in the city [1]. People who live outside the city pay 30 dollars a year [1].",
+      "passages": [
+        {"number": 1, "text": "A library card is free for people who live in the city."},
+        {"number": 2, "text": "People who live outside the city pay 30 dollars a year for a card."}
+      ],
+      "finished": true
+    }
+  },
+  {
+    "id": "two-passages-for-one-sentence",
+    "question": "What is the fee for a book returned late?",
+    "recorded_output": {
+      "answer": "A late book costs 25 cents a day, and never more than 10 dollars for one book [1][2]. Children's books carry no late fee [3].",
+      "passages": [
+        {"number": 1, "text": "A book returned late costs 25 cents for each day it is late."},
+        {"number": 2, "text": "The late fee for one book is never more than 10 dollars."},
+        {"number": 3, "text": "Children's books carry no late fee."}
+      ],
+      "finished": true
+    }
+  },
+  {
+    "id": "sentence-with-no-marker",
+    "question": "How do I book a study room?",
+    "recorded_output": {
+      "answer": "A study room is booked for up to two hours a day [1]. That is usually enough for a group meeting. A booking is made at most a week ahead [2].",
+      "passages": [
+        {"number": 1, "text": "A study room is booked for up to two hours a day."},
+        {"number": 2, "text": "A booking is made at most a week ahead, and it lapses when nobody arrives within 15 minutes of its start."}
+      ],
+      "finished": true
+    }
+  },
+  {
+    "id": "no-sentence-cited",
+    "question": "Can I eat or drink in the library?",
+    "recorded_output": {
+      "answer": "Drinks with a lid are allowed in the reading rooms. Food is allowed only in the cafe.",
+      "passages": [
+        {"number": 1, "text": "Drinks with a lid are allowed in the reading rooms. Food is allowed only in the cafe."}
+      ],
+      "finished": true
+    }
+  },
+  {
+    "id": "marker-after-the-full-stop",
+    "question": "How many books can I borrow at a time?",
+    "recorded_output": {
+      "answer": "A member borrows up to 15 books at a time. [1] A child's card allows up to 5 books at a time. [2]",
+      "passages": [
+        {"number": 1, "text": "A member borrows up to 15 books at a time."},
+        {"number": 2, "text": "A child's card allows up to 5 books at a time."}
+      ],
+      "finished": true
+    }
+  },
+  {
+    "id": "cited-sentence-not-supported",
+    "question": "Can I return a book when the library is closed?",
+    "recorded_output": {
+      "answer": "A book can be left in the drop box when the library is closed [1]. It is best to check the opening hours first.",
+      "passages": [
+        {"number": 1, "text": "Books are returned at the desk during opening hours. The library has no drop box for returns outside opening hours."}
+      ],
+      "finished": true
+    }
+  },
+  {
+    "id": "marker-with-no-passage",
+    "question": "Can I reserve a book that is on loan?",
+    "recorded_output": {
+      "answer": "A book on loan can be reserved online or at the desk [1]. A reserved book is held for 5 days [4].",
+      "passages": [
+        {"number": 1, "text": "A book on loan can be reserved online or at the desk."},
+        {"number": 2, "text": "A reserved book is held for 5 days after it comes back."},
+        {"number": 3, "text": "A member holds up to 10 reservations at a time."}
+      ],
+      "finished": true
+    }
+  },
+  {
+    "id": "application-did-not-finish",
+    "question": "Does the library lend laptops?",
+    "recorded_output": {
+      "passages": [
+        {"number": 1, "text": "Laptops are lent for use inside the library, for up to three hours."}
+      ],
+      "finished": false
+    }
+  }
+]
