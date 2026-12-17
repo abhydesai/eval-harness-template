@@ -55,6 +55,14 @@ ANSWER_PAIRS = KindOfPair(
     words=("right", "wrong"),
 )
 
+# Made-up pairs of a passage and a sentence, each labelled supported or not by hand.
+PASSAGE_PAIRS = KindOfPair(
+    eval_name="support judge agreement with a person",
+    labels_file=Path(__file__).with_name("labelled_passage_pairs.json"),
+    keys=("passage", "sentence", "supported"),
+    words=("supported", "not supported"),
+)
+
 
 @dataclass(frozen=True)
 class TextPair:

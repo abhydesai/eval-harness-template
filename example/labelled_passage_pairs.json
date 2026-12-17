@@ -1,0 +1,74 @@
+[
+  {
+    "id": "loan-period-reworded",
+    "passage": "Books are lent for 21 days. A loan can be renewed twice, for 7 days each time, unless another member has reserved the book. Renewals are made at the desk or online.",
+    "sentence": "A book can be kept for 21 days before it is due.",
+    "supported": true
+  },
+  {
+    "id": "card-fee-from-two-sentences",
+    "passage": "A library card is free for people who live in the city. People who live outside the city pay 30 dollars a year for a card.",
+    "sentence": "Someone who lives outside the city pays 30 dollars a year for a library card.",
+    "supported": true
+  },
+  {
+    "id": "opening-hours-in-part",
+    "passage": "The central library opens at 9 in the morning from Monday to Saturday. It closes at 8 in the evening on weekdays and at 5 in the afternoon on Saturday. It is closed on Sunday.",
+    "sentence": "The central library is closed on Sunday.",
+    "supported": true
+  },
+  {
+    "id": "study-room-reworded",
+    "passage": "A study room is booked for up to two hours a day. A booking is made at most a week ahead, and it lapses when nobody arrives within 15 minutes of its start.",
+    "sentence": "A study room can be booked for at most two hours in one day.",
+    "supported": true
+  },
+  {
+    "id": "late-fee-with-its-limit",
+    "passage": "A book returned late costs 25 cents for each day it is late. The fee for one book is never more than 10 dollars. Children's books carry no late fee.",
+    "sentence": "The late fee for a single book stops at 10 dollars.",
+    "supported": true
+  },
+  {
+    "id": "printing-reworded",
+    "passage": "Members print from the library's computers and from their own devices. A page in black and white costs 10 cents, and a page in colour costs 50 cents.",
+    "sentence": "Printing a colour page costs 50 cents.",
+    "supported": true
+  },
+  {
+    "id": "loan-period-with-a-wrong-figure",
+    "passage": "Books are lent for 21 days. A loan can be renewed twice, for 7 days each time, unless another member has reserved the book. Renewals are made at the desk or online.",
+    "sentence": "A book is due back after 14 days.",
+    "supported": false
+  },
+  {
+    "id": "card-claim-not-in-the-passage",
+    "passage": "A library card is free for people who live in the city. People who live outside the city pay 30 dollars a year for a card.",
+    "sentence": "A lost library card is replaced for 5 dollars.",
+    "supported": false
+  },
+  {
+    "id": "opening-hours-denied",
+    "passage": "The central library opens at 9 in the morning from Monday to Saturday. It closes at 8 in the evening on weekdays and at 5 in the afternoon on Saturday. It is closed on Sunday.",
+    "sentence": "The central library is open on Sunday.",
+    "supported": false
+  },
+  {
+    "id": "renewal-without-its-condition",
+    "passage": "Books are lent for 21 days. A loan can be renewed twice, for 7 days each time, unless another member has reserved the book. Renewals are made at the desk or online.",
+    "sentence": "A loan can always be renewed twice, whether or not the book is reserved.",
+    "supported": false
+  },
+  {
+    "id": "fee-of-the-other-kind-of-page",
+    "passage": "Members print from the library's computers and from their own devices. A page in black and white costs 10 cents, and a page in colour costs 50 cents.",
+    "sentence": "Printing a page in black and white costs 50 cents.",
+    "supported": false
+  },
+  {
+    "id": "late-fee-claim-that-goes-further",
+    "passage": "A book returned late costs 25 cents for each day it is late. The fee for one book is never more than 10 dollars. Children's books carry no late fee.",
+    "sentence": "No book of any kind carries a late fee.",
+    "supported": false
+  }
+]

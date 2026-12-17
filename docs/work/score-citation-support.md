@@ -1,6 +1,6 @@
 # Score citation support in a RAG application's answers
 
-Status: planned
+Status: in progress
 
 ## What and why
 
@@ -402,4 +402,5 @@ None.
 
 ## Notes for the next session
 
-Nothing is built yet.
+Step 1 is built on the branch `check-the-judge-on-passage-pairs`. Step 2 comes next, on
+a branch of its own after step 1 merges.
