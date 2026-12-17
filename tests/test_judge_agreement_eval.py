@@ -16,8 +16,9 @@ from eval_harness.measurement_states import (
 from eval_harness.run_read import ReadReport, run_read
 from eval_harness.save_read_report import read_report_from_json, read_report_to_json
 from eval_harness.swap_points import ReadSettings
-from example.end_result_correctness_eval import AnswerMatches
 from example.judge_agreement_eval import (
+    ANSWER_PAIRS,
+    Judge,
     LabelledPair,
     cohens_kappa,
     judge_agreement_eval,
@@ -40,24 +41,22 @@ def judge_wrong_on_two_pairs(expected_answer: str, given_answer: str) -> bool:
     (pair,) = (
         pair
         for pair in PAIRS
-        if (pair.expected_answer, pair.given_answer) == (expected_answer, given_answer)
+        if (pair.first, pair.second) == (expected_answer, given_answer)
     )
     if pair.id in (RIGHT_AND_JUDGED_WRONG, WRONG_AND_JUDGED_RIGHT):
-        return not pair.right
-    return pair.right
+        return not pair.label
+    return pair.label
 
 
 def read_of_the_judge(
-    answer_matches: AnswerMatches = judge_wrong_on_two_pairs,
+    judge: Judge = judge_wrong_on_two_pairs,
     pairs: tuple[LabelledPair, ...] = PAIRS,
 ) -> ReadReport:
-    return run_read(
-        judge_agreement_eval(pairs), judge_as_the_system(answer_matches), SETTINGS
-    )
+    return run_read(judge_agreement_eval(pairs), judge_as_the_system(judge), SETTINGS)
 
 
 def test_the_file_holds_six_pairs_of_each_label() -> None:
-    assert [pair.right for pair in PAIRS].count(True) == 6
+    assert [pair.label for pair in PAIRS].count(True) == 6
     assert len(PAIRS) == len({pair.id for pair in PAIRS}) == 12
 
 
@@ -144,12 +143,12 @@ def test_a_judge_that_returns_no_verdict_leaves_every_pair_not_reached() -> None
 def test_kappa_is_not_qualified_when_the_complete_pairs_have_one_label() -> None:
     # The judge fails on every pair labelled wrong but one, which is too few to be
     # below the floor, and so the Complete pairs are all labelled right.
-    right = [pair for pair in PAIRS if pair.right]
+    right = [pair for pair in PAIRS if pair.label]
     more_right = [replace(pair, id=f"{pair.id}, again") for pair in right]
-    one_wrong = next(pair for pair in PAIRS if not pair.right)
+    one_wrong = next(pair for pair in PAIRS if not pair.label)
 
     def fails_on_the_wrong_one(expected_answer: str, given_answer: str) -> bool:
-        if given_answer == one_wrong.given_answer:
+        if given_answer == one_wrong.second:
             raise RuntimeError("down")
         return True
 
@@ -172,7 +171,7 @@ def test_the_read_of_the_judge_is_saved_and_read_back_unchanged() -> None:
 
 
 def test_a_verdict_that_is_not_true_or_false_leaves_its_pair_out_of_the_kappa() -> None:
-    label_of = {pair.id: pair.right for pair in PAIRS}
+    label_of = {pair.id: pair.label for pair in PAIRS}
 
     def judge_that_says_yes_once(case: Case) -> object:
         # The label for every pair but one, which gets text in place of a verdict.
@@ -185,3 +184,22 @@ def test_a_verdict_that_is_not_true_or_false_leaves_its_pair_out_of_the_kappa() 
     assert (kappa.degraded.count, kappa.complete_count) == (1, 11)
     # The eleven other pairs all have the verdict of their label.
     assert (kappa.outcome, kappa.number) == (Outcome.EVALUABLE, 1.0)
+
+
+def test_the_reason_of_a_miss_uses_the_words_of_the_kind_of_pair() -> None:
+    kind = replace(ANSWER_PAIRS, words=("supported", "not supported"))
+    one_of_each = (
+        next(pair for pair in PAIRS if pair.label),
+        next(pair for pair in PAIRS if not pair.label),
+    )
+
+    report = run_read(
+        judge_agreement_eval(one_of_each, kind),
+        judge_as_the_system(lambda first, second: False),
+        SETTINGS,
+    )
+
+    positive = report.metric_reports[0]
+    assert list(positive.score_reasons.values()) == [
+        "judged not supported, labelled supported"
+    ]
