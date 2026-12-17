@@ -69,6 +69,10 @@ Built, with the checks and the CI workflow:
   The eval of the tool calls has a metric over all the tasks and one for each tool. A
   third eval checks the judge against twelve pairs labelled by hand, with its true
   positive rate, its true negative rate and Cohen's kappa, which is a calculation.
+  A fourth eval reads the recorded answers of an application that answers from
+  retrieved passages and cites them, and measures whether the cited passages support
+  each cited sentence, with the same entailment model as the judge. A fifth checks
+  that judge against twelve pairs of a passage and a sentence labelled by hand.
 
 Update this section in the change that builds or removes a part.
 
@@ -131,6 +135,7 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | An example with two evals on one set of recorded outputs of an agent, which the tests run with no network and no key | Core |
 | An eval of the example's judge against labels given by hand: the true positive rate, the true negative rate and Cohen's kappa | Extra |
 | A check of a free-text answer with an entailment model, in the example | Extra |
+| An eval of citation support in the example: for each answer, the share of its cited sentences that the cited passages support, whether every one is supported, and the share of its sentences that carry a citation | Extra |
 | Finer kinds under a response state, counted in the report | Extra |
 | A read report as text | Extra |
 | A read report saved as JSON text and read back, with each response's value | Extra |
@@ -150,6 +155,8 @@ the functions and the rules the tests check are in `docs/spec/harness.md`.
 | A comparison on the upper bound of an interval | `Estimate` and `Bar`. The rules name only the lower bound |
 | Counting a problem once, at the step where it began | A function that takes a `ReadReport` and a map of the system's own process |
 | Another method for the interval, such as resampling, or one that holds with few cases | `eval_harness/interval_of_scores.py` for a scorer's scores, or inside an eval's calculation, which returns the lower bound. The built one is the normal approximation |
+| Scoring an application that declines to answer, in the example's citation support eval | `application_answered` and the eval's reader, which take an output with no answer as not completed. A further metric would count the declined answers |
+| A check of a sentence that carries no citation against the passages | A further scorer in `example/citation_support_eval.py`. The built eval counts such a sentence and does not judge it |
 | A judge that calls a model API, or any scoring that calls a service | Inside an eval's scorer, as the example's entailment check is, or a further kind of call |
 | Calls in parallel | The loop in `collect_responses` |
 | A wait between retries | The retry loop in `collect_responses` |

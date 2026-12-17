@@ -44,8 +44,10 @@ any other program. Nothing in the project belongs to one kind of system or one d
   target.
 - **An example**: two evaluations of an agent's recorded outputs, one of its tool calls
   and one of its answers, and a third of the judge of the answers against labels given
-  by hand. The tests run them with no network and no key, with a stand-in for the
-  judge. The command itself downloads the judge's model on its first run.
+  by hand. A fourth evaluates the citations of an application that answers from
+  retrieved passages, and a fifth its judge. The tests run them with no network and no
+  key, with a stand-in for the judge. The command itself downloads the judge's model on
+  its first run.
 
 The system under test is a function the evaluation's author writes; no real system is
 called. It does not run calls in parallel or save what each call returned. The
@@ -99,6 +101,15 @@ A third evaluation checks that judge. `example/labelled_answer_pairs.json` holds
 pairs of an expected answer and a given answer, each labelled right or wrong by hand.
 The system under test is the judge, and the metrics are its true positive rate, its
 true negative rate and Cohen's kappa, its agreement with the labels beyond chance.
+
+A fourth evaluation is for an application that answers from retrieved passages and
+cites them, as a RAG application does. `example/recorded_rag_outputs.json` holds eleven
+questions and the output an application returned for each: its answer, with a marker
+such as `[1]` after a statement, and the numbered passages it was shown. It measures
+whether the cited passages support each cited sentence, which the same entailment model
+judges: a sentence is supported when its passages entail it. A fifth evaluation checks
+that judge on twelve pairs of a passage and a sentence in
+`example/labelled_passage_pairs.json`, each labelled supported or not by hand.
 
 The example needs Python 3.12 or later and [uv](https://docs.astral.sh/uv/). The
 harness uses the standard library only. The entailment model needs `torch` and
@@ -178,7 +189,7 @@ Metric: final answers that are right
 ```
 
 The third report gives the judge's two rates, each with the score of its six pairs,
-and ends with the kappa and the gate:
+and ends with the kappa:
 
 ```text
 Metric: Cohen's kappa
@@ -190,17 +201,85 @@ Metric: Cohen's kappa
   Degraded: 0, a share of 0.000 of the planned observations
   Absent: 0, a share of 0.000 of the planned observations
   Response failures: Errored 0, Malformed 0, Not returned 0, Not reached 0
-
-Gate: fail
-  tool call accuracy, tool calls that match: below the target of 0.8
 ```
 
 The entailment model gives every one of the twelve pairs the label a person gave it,
 so the kappa is 1.000. Twelve pairs written for the example say little about a judge.
 A check of a real judge needs a sample of its own outputs, labelled by people.
 
-The last lines are the gate. The share of tool calls that match is below its target,
-so the command ends with exit code 1, and a CI job that runs it fails.
+The fourth report has three metrics, each with one score per answer. This is the first:
+
+```text
+Eval: citation support
+Cases, over all runs: 10 completed, 1 started and not completed, 0 not started
+
+Metric: cited sentences that are supported
+  Outcome: Evaluable
+  Number: 0.685
+  Lower bound of its interval: 0.405
+  Against its target: below the target of 0.8
+  Completeness: 0.818, with 9 of 11 planned observations Complete, against a floor of 0.800
+  Complete with no response Succeeded: 0
+  Degraded: 1, a share of 0.091 of the planned observations
+  Absent: 1, a share of 0.091 of the planned observations
+  Response failures: Errored 0, Malformed 1, Not returned 0, Not reached 1
+    Malformed, a marker cites a passage that was not shown: 1
+  Score of each Complete observation:
+    every-sentence-supported, run 1: 1.000
+    one-sentence-supported, run 1: 1.000
+    one-of-three-not-supported, run 1: 0.667, not supported: "A print job is kept for 48 hours."
+    marker-on-the-wrong-passage, run 1: 0.500, not supported: "People who live outside the city pay 30 dollars a year."
+    two-passages-for-one-sentence, run 1: 1.000
+    sentence-with-no-marker, run 1: 1.000
+    no-sentence-cited, run 1: 0.000, no sentence carries a citation
+    marker-after-the-full-stop, run 1: 1.000
+    cited-sentence-not-supported, run 1: 0.000, not supported: "A book can be left in the drop box when the library is closed."
+```
+
+An answer's score is the share of its cited sentences that their passages support, so
+an answer with one unsupported sentence of three scores 0.667, and the reason names the
+sentence. The second metric, "answers with every cited sentence supported", gives 1
+only to an answer whose score here is 1.000. Its scores are all 0 or 1, so a comparison
+of two reads can test its change. The third, "sentences that carry a citation", is the
+share of an answer's sentences that have a marker. A sentence with no marker is left
+out of the first two metrics and counted in the third.
+
+The fifth report gives the rates and the kappa of the judge of a cited sentence, and
+the gate follows it:
+
+```text
+Metric: true negative rate
+  Outcome: Evaluable
+  Number: 0.833
+  Lower bound of its interval: 0.507
+  Against its target: at or above the target of 0.8
+  Completeness: 1.000, with 6 of 6 planned observations Complete, against a floor of 0.800
+  Complete with no response Succeeded: 0
+  Degraded: 0, a share of 0.000 of the planned observations
+  Absent: 0, a share of 0.000 of the planned observations
+  Response failures: Errored 0, Malformed 0, Not returned 0, Not reached 0
+  Score of each Complete observation:
+    loan-period-with-a-wrong-figure, run 1: 0.000, judged supported, labelled not supported
+    card-claim-not-in-the-passage, run 1: 1.000
+    opening-hours-denied, run 1: 1.000
+    renewal-without-its-condition, run 1: 1.000
+    fee-of-the-other-kind-of-page, run 1: 1.000
+    late-fee-claim-that-goes-further, run 1: 1.000
+```
+
+```text
+Gate: fail
+  tool call accuracy, tool calls that match: below the target of 0.8
+  citation support, cited sentences that are supported: below the target of 0.8
+```
+
+The model gives eleven of the twelve pairs the label a person gave. It calls one
+sentence with a wrong figure supported: "A book is due back after 14 days." against a
+passage that says books are lent for 21 days.
+
+The last lines are the gate. The share of tool calls that match and the share of cited
+sentences that are supported are below their targets, so the command ends with exit
+code 1, and a CI job that runs it fails.
 
 The scores show which tasks failed, and the reasons say why. The agent made a call it
 did not need in `two-hundred-euros-in-pounds` and its answer is right, and
@@ -217,7 +296,7 @@ Not reached. In another the agent finished and gave no answer, as that task expe
 the answer is Skipped, the observation is Complete, and it counts as right. The table
 in "The example" of `docs/spec/harness.md` gives every task.
 
-`npm test` runs the same three reads with a stand-in for the entailment model, so the
+`npm test` runs the same five reads with a stand-in for the entailment model, so the
 tests need neither its packages nor its weights.
 
 ## Write an evaluation
@@ -422,7 +501,7 @@ listed in order with their fix and where it attaches in
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/agents/START.md` | The steps an agent follows in a repo started from this template |
 | `eval_harness/` | The package. `docs/spec/harness.md` lists its modules |
-| `example/` | The three example evaluations, the recorded outputs and the labelled pairs they read, and the entailment check |
+| `example/` | The five example evaluations, the recorded outputs and the labelled pairs they read, and the entailment checks |
 | `tests/` | The tests |
 | `package.json`, `pyproject.toml`, `lefthook.yml`, `.gitleaks.toml` | The checks and the pre-commit hook |
 | `.github/workflows/ci.yaml` | The `check` job, which runs `npm run check` on every push |

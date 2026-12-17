@@ -8,6 +8,14 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- The example has a fourth eval, of citation support: `example/citation_support_eval.py`
+  reads eleven recorded answers of an application that answers from retrieved passages
+  and cites them, and gives the share of each answer's cited sentences that the cited
+  passages support, the share of answers with every cited sentence supported, and the
+  share of sentences that carry a citation. `python -m example` prints its report and
+  the report of its judge on the labelled passage pairs after the other three, and the
+  gate now has a second reason. `main` of the example takes the check of a cited
+  sentence as a second argument.
 - The eval of the example's judge takes either kind of pair. `judge_agreement_eval`
   and `load_labelled_pairs` take a `KindOfPair`: `ANSWER_PAIRS`, as before, or
   `PASSAGE_PAIRS`, twelve pairs of a passage and a sentence in

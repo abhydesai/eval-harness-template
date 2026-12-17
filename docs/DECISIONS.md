@@ -457,3 +457,29 @@ built.
   fail, since the pairs are made up and the report says what the model gives on
   them; more than one person's labels and their agreement with each other; an
   interval for kappa, which `docs/SPEC.md` leaves to a calculation that needs it.
+
+### 2026-12-17: the example scores citation support by the share of an answer's cited sentences
+
+- Why: an application that answers from retrieved passages can cite a passage that
+  does not say what the sentence says, and a check that the marker points at a shown
+  passage does not find that. The fourth eval asks the example's entailment model
+  whether the cited passages entail each cited sentence. The score of an answer is the
+  share of its cited sentences that are supported, since an answer with ten cited
+  sentences and one not supported is not as wrong as one with none supported. A second
+  metric gives 1 only to an answer with every cited sentence supported: its scores
+  are 0 or 1, so a comparison of two reads lists the answers that changed and tests
+  the change, which it cannot do for a share. A sentence with no marker has no passage
+  to be judged against, so it is left out of both and counted in a third metric, the
+  share of sentences that carry a citation. An answer that cites one sentence of five
+  then does not look right on support alone. The model is called in the scorer, as in
+  the eval of the agent's answers, so that the system under test is the application
+  alone. It keeps its score for each pair of texts, because two metrics ask about the
+  same sentences. The eval of the judge takes either kind of pair, so the judge of a
+  cited sentence is checked against labels given by hand with the same code.
+- Rejected or not built: one score for the whole read over all cited sentences, which
+  lets a long answer outweigh a short one; counting a sentence with no marker as not
+  supported, which cannot tell a wrong citation from a missing one; the judge inside
+  the system under test, which makes the judge part of what the read calls the
+  system; a sentence splitter from a language library, which the example does not
+  need for its records and which a use can put in at the swap point; scoring an
+  application that declines to answer.
