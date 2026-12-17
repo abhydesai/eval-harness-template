@@ -378,16 +378,23 @@ def test_the_entry_module_prints_the_gate_and_ends_with_exit_code_1(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     # The stand-in knows the tasks' pairs only, so it calls every labelled pair wrong:
-    # the third read's judge misses two bars, and both are among the gate's reasons.
+    # each read of a judge misses two bars. Given a passage and a sentence it also
+    # says no, so no cited sentence is supported. All are among the gate's reasons.
     with pytest.raises(SystemExit) as ended:
-        main(judged_by_hand)
+        main(judged_by_hand, judged_by_hand)
 
     assert ended.value.code == 1
     printed = capsys.readouterr().out
     assert "\nEval: judge agreement with a person\n" in printed
+    assert "\nEval: citation support\n" in printed
+    support_judge = "support judge agreement with a person"
     assert printed.endswith(
         "Gate: fail\n"
         "  tool call accuracy, tool calls that match: below the target of 0.8\n"
         "  judge agreement with a person, true positive rate: below the target of 0.8\n"
         "  judge agreement with a person, Cohen's kappa: below the target of 0.6\n"
+        "  citation support, cited sentences that are supported: "
+        "below the target of 0.8\n"
+        f"  {support_judge}, true positive rate: below the target of 0.8\n"
+        f"  {support_judge}, Cohen's kappa: below the target of 0.6\n"
     )
