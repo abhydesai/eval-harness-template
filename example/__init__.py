@@ -1,1 +1,1 @@
-"""The example: two evals of an agent's recorded outputs and one of their judge."""
+"""The example: evals of recorded outputs, and evals of the judges they use."""

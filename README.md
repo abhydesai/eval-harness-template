@@ -188,6 +188,21 @@ Metric: final answers that are right
     date-of-the-dentist-appointment, run 1: 1.000
 ```
 
+The scores show which tasks failed, and the reasons say why. The agent made a call it
+did not need in `two-hundred-euros-in-pounds` and its answer is right, and
+`train-fare-in-dollars` fails in both.
+
+Six and seven tasks give wide intervals. The share of tool calls that match is 0.667,
+and the lower bound of its 95% interval is 0.253. The interval is a normal
+approximation, and it misleads with few cases or when every score is the same: the two
+weather tasks both pass, so the lower bound of their metric equals its number, 1.000.
+
+The two evaluations count the same recorded outputs differently. In one task a tool
+reported an error and the agent stopped: its tool calls are Errored, and its answer is
+Not reached. In another the agent finished and gave no answer, as that task expects:
+the answer is Skipped, the observation is Complete, and it counts as right. The table
+in "The example" of `docs/spec/harness.md` gives every task.
+
 The third report gives the judge's two rates, each with the score of its six pairs,
 and ends with the kappa:
 
@@ -280,21 +295,6 @@ passage that says books are lent for 21 days.
 The last lines are the gate. The share of tool calls that match and the share of cited
 sentences that are supported are below their targets, so the command ends with exit
 code 1, and a CI job that runs it fails.
-
-The scores show which tasks failed, and the reasons say why. The agent made a call it
-did not need in `two-hundred-euros-in-pounds` and its answer is right, and
-`train-fare-in-dollars` fails in both.
-
-Six and seven tasks give wide intervals. The share of tool calls that match is 0.667,
-and the lower bound of its 95% interval is 0.253. The interval is a normal
-approximation, and it misleads with few cases or when every score is the same: the two
-weather tasks both pass, so the lower bound of their metric equals its number, 1.000.
-
-The two evaluations count the same recorded outputs differently. In one task a tool
-reported an error and the agent stopped: its tool calls are Errored, and its answer is
-Not reached. In another the agent finished and gave no answer, as that task expects:
-the answer is Skipped, the observation is Complete, and it counts as right. The table
-in "The example" of `docs/spec/harness.md` gives every task.
 
 `npm test` runs the same five reads with a stand-in for the entailment model, so the
 tests need neither its packages nor its weights.

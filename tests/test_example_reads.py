@@ -1,4 +1,4 @@
-"""Rules 27 and 28: the harness stands alone, and the example's three reads give their
+"""Rules 27 and 28: the harness stands alone, and the example's five reads give their
 counts with no network and no key."""
 
 import ast
@@ -377,11 +377,12 @@ def test_the_gate_fails_the_tool_call_read_and_passes_the_end_result_read() -> N
 def test_the_entry_module_prints_the_gate_and_ends_with_exit_code_1(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # The stand-in knows the tasks' pairs only, so it calls every labelled pair wrong:
-    # each read of a judge misses two bars. Given a passage and a sentence it also
-    # says no, so no cited sentence is supported. All are among the gate's reasons.
+    # Two stand-ins that differ, so a read given the other judge changes the gate. The
+    # answer judge knows the tasks' pairs only, so it calls every labelled answer pair
+    # wrong. The sentence judge says yes to everything: the citation support read
+    # meets its bar, and the read of that judge misses on the pairs labelled no.
     with pytest.raises(SystemExit) as ended:
-        main(judged_by_hand, judged_by_hand)
+        main(judged_by_hand, lambda passages, sentence: True)
 
     assert ended.value.code == 1
     printed = capsys.readouterr().out
@@ -393,8 +394,6 @@ def test_the_entry_module_prints_the_gate_and_ends_with_exit_code_1(
         "  tool call accuracy, tool calls that match: below the target of 0.8\n"
         "  judge agreement with a person, true positive rate: below the target of 0.8\n"
         "  judge agreement with a person, Cohen's kappa: below the target of 0.6\n"
-        "  citation support, cited sentences that are supported: "
-        "below the target of 0.8\n"
-        f"  {support_judge}, true positive rate: below the target of 0.8\n"
+        f"  {support_judge}, true negative rate: below the target of 0.8\n"
         f"  {support_judge}, Cohen's kappa: below the target of 0.6\n"
     )
