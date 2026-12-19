@@ -1,1 +1,1 @@
-"""A small evaluation harness to start from."""
+"""A template for an evaluation harness."""

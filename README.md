@@ -1,6 +1,6 @@
 # Evaluation harness template
 
-A small evaluation harness to start from. It sends a fixed set of inputs to a system
+A template for an evaluation harness. It sends a fixed set of inputs to a system
 under test, reads what came back, and computes metrics from it. For each metric it says
 whether the data is good enough to give a number, and how the number stands against its
 target.
