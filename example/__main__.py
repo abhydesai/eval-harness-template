@@ -31,6 +31,7 @@ from example.sentence_is_supported import (
     keeping_its_results,
     sentence_is_supported,
 )
+from example.task_success_eval import task_success_eval
 from example.tool_call_accuracy_eval import tool_call_accuracy_eval
 
 # A recorded output comes back at once, so the time-out is short and nothing is retried.
@@ -43,11 +44,13 @@ def main(
     answer_matches: AnswerMatches | None = None,
     is_supported: SentenceIsSupported | None = None,
 ) -> None:
-    """Run the five evals, print their reports, and gate them on their bars.
+    """Run the six evals, print their reports, and gate them on their bars.
 
     Two evals read an agent's recorded outputs, and the third evaluates the check of
     an answer that the second one uses. The fourth reads a RAG application's recorded
-    answers, and the fifth evaluates the check of a cited sentence that it uses.
+    answers, and the fifth evaluates the check of a cited sentence that it uses. The
+    sixth reads the agent's outputs again, with both responses of a task in one
+    observation.
 
     Each check is the entailment model unless another is given, as the tests give
     ones that need no model.
@@ -81,6 +84,7 @@ def main(
             judge_as_the_system(is_supported),
             SETTINGS_OF_THE_JUDGE,
         ),
+        (task_success_eval(tasks, answer_matches), agent, SETTINGS),
     )
     reasons: list[str] = []
     for evaluation, system, settings in reads:

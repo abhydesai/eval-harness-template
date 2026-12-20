@@ -14,9 +14,9 @@ target.
 The harness holds these rules, and an evaluation supplies only what is particular to
 it: its inputs, the responses to read and its metrics.
 
-It is a template, not a finished product. It builds the least that makes a harness work,
-puts each part that differs between uses behind a swap point, and lists what it leaves
-out and where each would attach.
+As a template, it builds the least that makes a harness work, puts each part that
+differs between uses behind a swap point, and lists what it leaves out and where each
+would attach.
 
 The system under test can be a model, a retrieval step, a pipeline of several steps or
 any other program. Nothing in the project belongs to one kind of system or one domain.
@@ -49,7 +49,8 @@ any other program. Nothing in the project belongs to one kind of system or one d
 - **An example**: two evaluations of an agent's recorded outputs, one of its tool calls
   and one of its answers, and a third of the judge of the answers against labels given
   by hand. A fourth evaluates the citations of an application that answers from
-  retrieved passages, and a fifth its judge. The tests run them with no network and no
+  retrieved passages, and a fifth its judge. A sixth gathers an agent's tool calls and
+  its answer into one observation for each task. The tests run them with no network and no
   key, with a stand-in for the judge. The command itself downloads the judge's model on
   its first run.
 
@@ -135,6 +136,10 @@ whether the cited passages support each cited sentence, which the same entailmen
 judges: a sentence is supported when its passages entail it. A fifth evaluation checks
 that judge on twelve pairs of a passage and a sentence in
 `example/labelled_passage_pairs.json`, each labelled supported or not by hand.
+
+A sixth evaluation reads the agent's recorded outputs again and gathers both responses
+of a task, its tool calls and its final answer, into one observation. A task counts
+only when both can be used.
 
 The example needs Python 3.12 or later and [uv](https://docs.astral.sh/uv/). The
 harness uses the standard library only. The entailment model needs `torch` and
@@ -284,8 +289,7 @@ of two reads can test its change. The third, "sentences that carry a citation", 
 share of an answer's sentences that have a marker. A sentence with no marker is left
 out of the first two metrics and counted in the third.
 
-The fifth report gives the rates and the kappa of the judge of a cited sentence, and
-the gate follows it:
+The fifth report gives the rates and the kappa of the judge of a cited sentence:
 
 ```text
 Metric: true negative rate
@@ -307,21 +311,54 @@ Metric: true negative rate
     late-fee-claim-that-goes-further, run 1: 1.000
 ```
 
+The model gives eleven of the twelve pairs the label a person gave. It calls one
+sentence with a wrong figure supported: "A book is due back after 14 days." against a
+passage that says books are lent for 21 days.
+
+The sixth report reads the agent's outputs again. Its metric gathers two responses of
+a task into one observation, the tool calls and the final answer, and a task is right
+when its calls match and its answer is right:
+
+```text
+Eval: task success
+Cases, over all runs: 7 completed, 1 started and not completed, 0 not started
+
+Metric: tasks with the expected calls and a right answer
+  Outcome: Evaluable
+  Number: 0.667
+  Lower bound of its interval: 0.253
+  Completeness: 0.750, with 6 of 8 planned observations Complete, against a floor of 0.700
+  Complete with no response Succeeded: 0
+  Degraded: 2, a share of 0.250 of the planned observations
+  Absent: 0, a share of 0.000 of the planned observations
+  Response failures: Errored 1, Malformed 1, Not returned 0, Not reached 1
+    Errored, a tool reported an error: 1
+    Malformed, a call is not a tool name with parameters: 1
+  Score of each Complete observation:
+    weather-in-lisbon, run 1: 1.000
+    weather-on-the-day-of-the-team-lunch, run 1: 1.000
+    train-fare-in-dollars, run 1: 0.000, a call differs from the expected one; the answer does not give the expected answer
+    two-hundred-euros-in-pounds, run 1: 0.000, 2 calls made, 1 expected
+    days-in-two-weeks, run 1: 1.000
+    book-a-flight-to-madrid, run 1: 1.000
+```
+
+An observation is Complete only when every response it gathers Succeeded or was
+Skipped, so 6 of the 8 planned observations are Complete here. The second report scores
+`date-of-the-dentist-appointment` as right, on its answer alone. Here that task has no
+score: its call cannot be read, so its observation is Degraded. The gate follows:
+
 ```text
 Gate: fail
   tool call accuracy, tool calls that match: below the target of 0.8
   citation support, cited sentences that are supported: below the target of 0.8
 ```
 
-The model gives eleven of the twelve pairs the label a person gave. It calls one
-sentence with a wrong figure supported: "A book is due back after 14 days." against a
-passage that says books are lent for 21 days.
-
 The last lines are the gate. The share of tool calls that match and the share of cited
 sentences that are supported are below their targets, so the command ends with exit
 code 1, and a CI job that runs it fails.
 
-`npm test` runs the same five reads with a stand-in for the entailment model, so the
+`npm test` runs the same six reads with a stand-in for the entailment model, so the
 tests need neither its packages nor its weights.
 
 ## Write an evaluation
@@ -351,7 +388,9 @@ with the reason for the score, and the report keeps the reason too.
 A metric's plan says what one observation is. `one_observation_per_case_per_run` gives
 the scorer one case in one run. `one_observation_per_case` gives it one case with its
 responses from every run, for a metric such as the share of cases that pass in every
-run. The example's evaluations have one run and use the first.
+run. The example's evaluations have one run and use the first. An observation can
+gather more than one response: `example/task_success_eval.py` names two, a task's tool
+calls and its answer.
 
 For a metric with a scorer the report also gives the lower bound of a 95% interval
 around the number, when the Complete observations are of two or more units. The
@@ -529,7 +568,7 @@ listed in order with their fix and where it attaches in
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/agents/START.md` | The steps an agent follows in a repo started from this template |
 | `eval_harness/` | The package. `docs/spec/harness.md` lists its modules |
-| `example/` | The five example evaluations, the recorded outputs and the labelled pairs they read, and the entailment checks |
+| `example/` | The six example evaluations, the recorded outputs and the labelled pairs they read, and the entailment checks |
 | `tests/` | The tests |
 | `package.json`, `pyproject.toml`, `lefthook.yml`, `.gitleaks.toml` | The checks and the pre-commit hook. `pyproject.toml` also holds the build section that makes `eval_harness` installable |
 | `.github/workflows/ci.yaml` | The `check` job, which runs `npm run check` on every push, then builds the package and checks that it holds `eval_harness` alone |

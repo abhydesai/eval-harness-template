@@ -512,3 +512,16 @@ built.
   comparison, which changes the format of a saved read, leaves `fail_to_pass` and
   `pass_to_fail` with the wrong meaning for such a metric, and gives a metric with no
   bar no direction at all.
+
+### 2026-12-19: the example shows an observation that gathers two responses
+
+- Why: an observation that gathers several responses, and is Complete only when all of
+  them can be used, is what the harness is built around, and each of the example's
+  evals named one response. The sixth eval gathers a task's tool calls and its final
+  answer on the agent's recorded outputs, which already hold a task whose answer is
+  right and whose call cannot be read: the eval of the answers scores it, and the eval
+  of whole tasks does not. It reuses the readers and the scorers of the first two
+  evals and adds no data. It has no bar, since the first two evals hold the targets
+  and a third reason from the same tasks would say nothing new at the gate.
+- Rejected or not built: a second response added to one of the first two evals, which
+  would change their numbers; new recorded outputs for it.

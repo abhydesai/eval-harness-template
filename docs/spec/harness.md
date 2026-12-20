@@ -45,7 +45,8 @@ project's type checker.
 | `example/recorded_rag_application.py` | The records, their cases, and the system under test, which returns the output recorded for a case |
 | `example/split_cited_sentences.py` | An answer's text split into sentences, each with the citation markers it carries |
 | `example/citation_support_eval.py` | The eval of an application's citations, with three metrics over one observation per answer |
-| `example/__main__.py` | `uv run --group entailment python -m example` runs one read of each of the five evals, prints their reports, and ends with exit code 1 when a metric misses its bar |
+| `example/task_success_eval.py` | The eval of whole tasks, whose one metric gathers a task's tool calls and its final answer into one observation |
+| `example/__main__.py` | `uv run --group entailment python -m example` runs one read of each of the six evals, prints their reports, and ends with exit code 1 when a metric misses its bar |
 
 ## Types
 
@@ -618,6 +619,36 @@ A fifth eval is `judge_agreement_eval` with `PASSAGE_PAIRS`: it evaluates
 `SentenceIsSupported` on the twelve pairs of `example/labelled_passage_pairs.json`, six
 of each label, with the same three metrics as the third eval.
 
+### The eval of whole tasks
+
+A sixth eval, `task_success_eval`, reads the agent's recorded outputs again. It names
+both responses, `tool_calls` and `final_answer`, with the readers of the first two
+evals, and a case's `expected` holds the task's expected tool calls and its expected
+answer, each under the name of its response. Its one metric, "tasks with the expected
+calls and a right answer", plans one observation per task that gathers both responses.
+The scorer gives the lower of the two scores the first two evals give, with the
+reasons of both, so a task is right only when its calls match and its answer is
+right. The floor is 0.7 and there is no bar.
+
+An observation is Complete only when every response it gathers Succeeded or was
+Skipped. The table gives what that makes of the eight tasks: 6 are Complete, of which
+4 are right, and 2 are Degraded.
+
+| Task | `tool_calls` | `final_answer` | The observation of both |
+|---|---|---|---|
+| `weather-in-lisbon` | Succeeded, matches | Succeeded, right | Complete, 1 |
+| `weather-on-the-day-of-the-team-lunch` | Succeeded, matches | Succeeded, right | Complete, 1 |
+| `train-fare-in-dollars` | Succeeded, does not match | Succeeded, wrong | Complete, 0 |
+| `two-hundred-euros-in-pounds` | Succeeded, does not match | Succeeded, right | Complete, 0 |
+| `days-in-two-weeks` | Succeeded, matches | Succeeded, right | Complete, 1 |
+| `book-a-flight-to-madrid` | Succeeded, matches | Skipped, right | Complete, 1 |
+| `weather-in-berlin-tomorrow` | Errored | Not reached | Degraded, no score |
+| `date-of-the-dentist-appointment` | Malformed | Succeeded, right | Degraded, no score |
+
+The answer of `date-of-the-dentist-appointment` is right, and the eval of the answers
+scores it. Here its call cannot be read, so the observation is Degraded and the task
+has no score.
+
 ## Rules
 
 Each rule is checked by one or more tests. The tests use small systems written inside
@@ -728,7 +759,7 @@ The whole
 27. No module of `eval_harness` imports `example`, and `pyproject.toml` lists no
     package the harness needs at run time. The packages of the example's entailment
     model are in a dependency group that only the example's own read installs.
-28. The example's five reads, with a stand-in written in the test for the entailment
+28. The example's six reads, with a stand-in written in the test for the entailment
     model, run with no network and no key, and give the outcomes, the numbers and the
     counts written in the test.
 29. `case_status_counts` holds, over all runs, the number of cases in each of the three
@@ -884,3 +915,8 @@ The eval of citation support
 42. An install of the project in another project holds `eval_harness` alone, with its
     `py.typed` marker. The example and the tests are not installed. A test reads the
     build settings, and the CI workflow builds the package and checks its files.
+43. `task_success_eval` plans one observation per task that gathers `tool_calls` and
+    `final_answer`. The observation is Complete only when both Succeeded or were
+    Skipped, so a task with a response that failed has no score, whatever its other
+    response holds. A Complete observation scores 1 only when the calls match and the
+    answer is right, and a score of 0 carries the reason of each part that is not.

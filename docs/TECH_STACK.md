@@ -22,7 +22,7 @@ Update it in the same change that adds or replaces a choice.
 - An eval is written as frozen Python data and functions, and not in a settings file. A
   calculation is already code, and a settings file would need a second language for it.
 - A library, with no service and no general command line.
-  `uv run --group entailment python -m example` runs the example's five reads.
+  `uv run --group entailment python -m example` runs the example's six reads.
 - A daemon thread per call for the time-out. It works for any ordinary function, and it
   cannot keep the program from ending. `asyncio` would make every system under test
   asynchronous.

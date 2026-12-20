@@ -1,4 +1,4 @@
-"""Rules 27 and 28: the harness stands alone, and the example's five reads give their
+"""Rules 27 and 28: the harness stands alone, and the example's six reads give their
 counts with no network and no key."""
 
 import ast
@@ -398,6 +398,8 @@ def test_the_entry_module_prints_the_gate_and_ends_with_exit_code_1(
     printed = capsys.readouterr().out
     assert "\nEval: judge agreement with a person\n" in printed
     assert "\nEval: citation support\n" in printed
+    # The sixth read has no bar, so it prints its report and adds no reason below.
+    assert "\nEval: task success\n" in printed
     support_judge = "support judge agreement with a person"
     assert printed.endswith(
         "Gate: fail\n"
