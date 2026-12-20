@@ -49,7 +49,7 @@ def end_result_correctness_eval(
         # Each observation gathers the one response this eval names, of one case.
         (response,) = complete_observation.responses.values()
         (expected_answer,) = complete_observation.expected.values()
-        return _score_of_answer(response, expected_answer, answer_matches)
+        return score_of_answer(response, expected_answer, answer_matches)
 
     return Eval(
         name="end result correctness",
@@ -76,7 +76,7 @@ def end_result_correctness_eval(
     )
 
 
-def _score_of_answer(
+def score_of_answer(
     response: Response, expected_answer: object, answer_matches: AnswerMatches
 ) -> Score:
     # A Complete observation's response Succeeded or was Skipped. Skipped: the agent

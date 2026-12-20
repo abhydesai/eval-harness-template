@@ -31,13 +31,13 @@ the answers.
 ## 2. Run the example as it is
 
 Follow "Run the example" in `README.md`. Then read `docs/spec/measurement-rules.md`
-with the person's system in mind, and show the person the five printed reports and the
+with the person's system in mind, and show the person the six printed reports and the
 table of tasks in "The example" of `docs/spec/harness.md`. This shows the person what
 they start from: the states, completeness, the outcomes and the lines of a report.
 
-Go on when the command has printed its five reports. If the entailment model's packages
+Go on when the command has printed its six reports. If the entailment model's packages
 cannot be installed or its weights cannot be downloaded, run `npm test`, which runs
-the same five reads with a stand-in for the model. When it passes, show the person the
+the same six reads with a stand-in for the model. When it passes, show the person the
 reports printed in "Run the example" of `README.md`, go on, and take the reason to
 step 3 as one of the answers.
 

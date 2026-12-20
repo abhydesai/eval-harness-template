@@ -89,15 +89,15 @@ def _calls_match(complete_observation: Observation) -> Score:
     # Each observation gathers the one response this eval names, of one case.
     (response,) = complete_observation.responses.values()
     (expected_calls,) = complete_observation.expected.values()
-    return _score_of_calls(_calls_made(response), expected_calls)
+    return score_of_calls(calls_made(response), expected_calls)
 
 
-def _calls_made(response: Response) -> object:
+def calls_made(response: Response) -> object:
     # Skipped: the agent finished and reported no tool calls, so it made none.
     return [] if response.state is ResponseState.SKIPPED else response.value
 
 
-def _score_of_calls(calls: object, expected_calls: object) -> Score:
+def score_of_calls(calls: object, expected_calls: object) -> Score:
     """Give 1 for the same calls in the same order with the same parameters."""
     if calls == expected_calls:
         return Score(1.0)
@@ -118,8 +118,8 @@ def _metric_of_a_tool(tool: str) -> Metric:
         (response,) = complete_observation.responses.values()
         (expected_calls,) = complete_observation.expected.values()
         # Calls to other tools are left out on both sides, the unneeded ones too.
-        return _score_of_calls(
-            _calls_to(tool, _calls_made(response)), _calls_to(tool, expected_calls)
+        return score_of_calls(
+            _calls_to(tool, calls_made(response)), _calls_to(tool, expected_calls)
         )
 
     return Metric(

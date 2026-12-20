@@ -74,7 +74,9 @@ Built, with the checks and the CI workflow:
   A fourth eval reads the recorded answers of an application that answers from
   retrieved passages and cites them, and measures whether the cited passages support
   each cited sentence, with the same entailment model as the judge. A fifth checks
-  that judge against twelve pairs of a passage and a sentence labelled by hand.
+  that judge against twelve pairs of a passage and a sentence labelled by hand. A
+  sixth reads the agent's outputs again, with a task's tool calls and its final
+  answer gathered into one observation.
 
 Update this section in the change that builds or removes a part.
 
