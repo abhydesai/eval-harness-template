@@ -476,13 +476,15 @@ run an agent. `example/recorded_agent_outputs.json` holds eight tasks, and for e
 the output an agent returned for it: the tool calls it made, its final answer, and
 whether it finished. The tasks and the outputs are made up and written by hand, so that
 the read shows several states. `replay_recorded_outputs` is the system under test: it
-takes a case and returns the output recorded for that task. Each of the two evals of
+takes a case and returns the output recorded for that task. Each of the three evals of
 the agent builds its own cases from the tasks with `cases_of`: a case's `expected` is
-the task's expected tool calls in one eval, and its expected answer in the other. A live agent takes its
-place as a function that returns its output in the same shape.
+the task's expected tool calls in one eval, its expected answer in another, and both
+in the eval of whole tasks. A live agent takes its place as a function that returns
+its output in the same shape.
 
-There are two evals on the same tasks, each with one response and one run.
-`uv run --group entailment python -m example` runs one read of each. The table gives
+The first two evals on the tasks have one response each and one run.
+`uv run --group entailment python -m example` runs one read of each of the three, so a
+live agent is called three times per task. The table gives
 the one metric of the second eval, and the metric over all the tasks of the first.
 
 | | Tool call accuracy | End result correctness |

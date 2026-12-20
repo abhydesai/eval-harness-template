@@ -67,7 +67,8 @@ def main(
     application = replay_recorded_rag_outputs(records)
     passage_pairs = load_labelled_pairs(PASSAGE_PAIRS)
     # One read per eval, each with its system under test. With a live agent, each of
-    # the first two reads calls the agent once per task.
+    # the three reads of the agent's tasks, the first two and the last, calls the agent
+    # once per task.
     reads = (
         (tool_call_accuracy_eval(tasks), agent, SETTINGS),
         (end_result_correctness_eval(tasks, answer_matches), agent, SETTINGS),
