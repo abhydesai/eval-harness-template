@@ -83,6 +83,26 @@ take by hand:
    changelog.
 5. It plans the first piece of work, if there is one.
 
+## Install it in another project
+
+A project that keeps its code in its own repo can install the package `eval_harness` in
+place of starting a repo from the template. A version is installed by its git tag:
+
+```
+uv add git+https://github.com/abhydesai/eval-harness-template --tag <version>
+```
+
+`<version>` is a version in `CHANGELOG.md` later than 2026-12-17. The install holds
+`eval_harness` alone: the example and the tests stay in this repo. The project then
+imports from the package as the example does:
+
+```python
+from eval_harness.run_read import run_read
+```
+
+An installed harness takes the swap points that are passed to it, such as the system
+under test. To replace a module of the harness, start a repo from the template.
+
 ## Run the example
 
 The example evaluates an agent that answers a question by calling tools. It does not
@@ -503,7 +523,7 @@ listed in order with their fix and where it attaches in
 | `eval_harness/` | The package. `docs/spec/harness.md` lists its modules |
 | `example/` | The five example evaluations, the recorded outputs and the labelled pairs they read, and the entailment checks |
 | `tests/` | The tests |
-| `package.json`, `pyproject.toml`, `lefthook.yml`, `.gitleaks.toml` | The checks and the pre-commit hook |
+| `package.json`, `pyproject.toml`, `lefthook.yml`, `.gitleaks.toml` | The checks and the pre-commit hook. `pyproject.toml` also holds the build section that makes `eval_harness` installable |
 | `.github/workflows/ci.yaml` | The `check` job, which runs `npm run check` on every push |
 | `.ai-code-review.toml` | The settings of the review run by hand, as `docs/agents/REVIEW.md` describes: the lock file is left out of what it reads |
 | `.claude/settings.json` | The hooks for Claude Code: the checks at the end of a turn, and no edits to `.env` |

@@ -7,6 +7,15 @@ readme = "README.md"
 license = "MIT"
 dependencies = []
 
+# The build section makes `eval_harness` installable in another project, from a version's
+# git tag. Only that package is installed: the example and the tests stay in the repo.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["eval_harness"]
+
 [dependency-groups]
 dev = ["lefthook", "pytest", "pytest-cov", "ruff", "ty"]
 # The entailment model of the example's real read. Neither the harness nor the checks
