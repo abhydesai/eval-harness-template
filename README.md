@@ -1,14 +1,18 @@
 # Evaluation harness template
 
 A template for an evaluation harness. It sends a fixed set of inputs to a system
-under test, reads what came back, and computes metrics from it. For each metric it says
-whether the data is good enough to give a number, and how the number stands against its
+under test, reads what came back, and computes metrics from it.
+
+A metric gets a number only when enough of the data it planned came back. Before any
+call, each metric fixes the observations it will count. After the read, every response
+has one of six states, so a call that raised an error, timed out or returned the wrong
+shape counts against the metric's completeness and is not left out. A metric whose
+completeness is below its floor is reported with its counts and no number. A metric
+with enough data is reported with its number and how the number stands against its
 target.
 
-Every evaluation written on it follows the same measurement rules: what state a response
-ends in, when an observation counts, how completeness is worked out, and when a metric
-gets a number. The harness holds the rules, and an evaluation supplies only what is
-particular to it.
+The harness holds these rules, and an evaluation supplies only what is particular to
+it: its inputs, the responses to read and its metrics.
 
 It is a template, not a finished product. It builds the least that makes a harness work,
 puts each part that differs between uses behind a swap point, and lists what it leaves
@@ -23,10 +27,13 @@ any other program. Nothing in the project belongs to one kind of system or one d
   responses to read from each call and the metrics.
 - **A check before any call.** The evaluation is checked, and the observations each
   metric needs are fixed, before the system under test is called.
-- **Calls with a time-out and retries.** One call per input per run, and a read can be
-  stopped early.
 - **A state for every response.** Each response the evaluation names ends in one of six
   states, so a response that failed or was never reached is counted, not left out.
+- **A number only when the data allows it.** Each metric has a completeness floor. The
+  report says whether the metric gets a number and how the number stands against its
+  target.
+- **Calls with a time-out and retries.** One call per input per run, and a read can be
+  stopped early.
 - **A scorer per metric.** A scorer grades one observation, and the metric's number is
   the mean of the scores. The report keeps each score and the reason the scorer gave,
   so it shows which cases failed and why.
@@ -39,9 +46,6 @@ any other program. Nothing in the project belongs to one kind of system or one d
   to pass and from pass to fail between two reads, and McNemar's test on them.
 - **A gate for a CI job.** A read, or a comparison with a baseline read, is turned into
   pass or fail with the reasons, and the example ends with exit code 1 on a fail.
-- **A number only when the data allows it.** Each metric has a completeness floor. The
-  report says whether the metric gets a number and how the number stands against its
-  target.
 - **An example**: two evaluations of an agent's recorded outputs, one of its tool calls
   and one of its answers, and a third of the judge of the answers against labels given
   by hand. A fourth evaluates the citations of an application that answers from
