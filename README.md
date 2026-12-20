@@ -89,10 +89,11 @@ A project that keeps its code in its own repo can install the package `eval_harn
 place of starting a repo from the template. A version is installed by its git tag:
 
 ```
-uv add git+https://github.com/abhydesai/eval-harness-template --tag <version>
+uv add git+https://github.com/abhydesai/eval-harness-template --tag 2026-12-19
 ```
 
-`<version>` is a version in `CHANGELOG.md` later than 2026-12-17. The install holds
+The tag is a version in `CHANGELOG.md`, 2026-12-19 or later. The package needs Python
+3.12 or later, so the project that installs it must require that too. The install holds
 `eval_harness` alone: the example and the tests stay in this repo. The project then
 imports from the package as the example does:
 
@@ -524,7 +525,7 @@ listed in order with their fix and where it attaches in
 | `example/` | The five example evaluations, the recorded outputs and the labelled pairs they read, and the entailment checks |
 | `tests/` | The tests |
 | `package.json`, `pyproject.toml`, `lefthook.yml`, `.gitleaks.toml` | The checks and the pre-commit hook. `pyproject.toml` also holds the build section that makes `eval_harness` installable |
-| `.github/workflows/ci.yaml` | The `check` job, which runs `npm run check` on every push |
+| `.github/workflows/ci.yaml` | The `check` job, which runs `npm run check` on every push, then builds the package and checks that it holds `eval_harness` alone |
 | `.ai-code-review.toml` | The settings of the review run by hand, as `docs/agents/REVIEW.md` describes: the lock file is left out of what it reads |
 | `.claude/settings.json` | The hooks for Claude Code: the checks at the end of a turn, and no edits to `.env` |
 | `CHANGELOG.md` | What changed in each version |

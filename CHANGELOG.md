@@ -8,9 +8,12 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+## 2026-12-19
+
 - The package can be installed in another project.
-  `uv add git+https://github.com/abhydesai/eval-harness-template --tag <version>`
-  installs `eval_harness` at that version, with nothing else from the repo.
+  `uv add git+https://github.com/abhydesai/eval-harness-template --tag 2026-12-19`
+  installs `eval_harness` at this version, with nothing else from the repo. It needs
+  Python 3.12 or later.
   `pyproject.toml` has a build section for it, and `eval_harness/py.typed` marks the
   package as typed. A repo started from the template works as before.
 
