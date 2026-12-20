@@ -483,3 +483,17 @@ built.
   system; a sentence splitter from a language library, which the example does not
   need for its records and which a use can put in at the swap point; scoring an
   application that declines to answer.
+
+### 2026-12-19: the package can be installed in another project
+
+- Why: a project that measures with the harness and keeps its own code in its own repo
+  had to start from the template or copy the modules it needed, and copied modules go
+  out of step with later versions. `pyproject.toml` now has a build section, so such a
+  project installs `eval_harness` from a version's git tag and moves to a later
+  version by changing the tag. The install holds `eval_harness` alone, since the
+  example is a demonstration and not part of the harness. The repo is still a
+  template: starting a repo from it works as before, and is the way to replace a
+  module of the harness.
+- Rejected or not built: publishing the package to a package index, which a git tag
+  makes unnecessary; a `src` folder, which would move every module for no gain; the
+  example in the install.

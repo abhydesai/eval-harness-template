@@ -10,6 +10,11 @@ The package is `eval_harness/`, on the standard library only. The example is a s
 package, `example/`, which the harness never imports. One module of the example uses an
 entailment model, whose packages are in an optional dependency group.
 
+Another project can install `eval_harness` from a version's git tag. The build section
+of `pyproject.toml` names it as the one package of the install, so the example stays
+in the repo. `eval_harness/py.typed` marks the package as typed for the installing
+project's type checker.
+
 | Module | What it holds |
 |---|---|
 | `eval_harness/measurement_states.py` | The three sets of states, `Response`, `Observation`, and which states are failures and which are present |
@@ -873,3 +878,5 @@ The eval of citation support
 41. `sentence_is_supported` says yes at the example's threshold and no below it, and
     gives the model the passages as the premise and the sentence as the hypothesis.
     `keeping_its_results` asks the model once for each premise and hypothesis.
+42. An install of the project in another project holds `eval_harness` alone, with its
+    `py.typed` marker. The example and the tests are not installed.

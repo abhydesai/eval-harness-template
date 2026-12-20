@@ -78,6 +78,16 @@ def test_the_project_lists_no_package_that_the_harness_needs_at_run_time() -> No
     assert "optional-dependencies" not in project["project"]
 
 
+def test_an_install_of_the_project_holds_the_harness_alone() -> None:
+    with (REPO / "pyproject.toml").open("rb") as file:
+        project = tomllib.load(file)
+
+    wheel = project["tool"]["hatch"]["build"]["targets"]["wheel"]
+    assert wheel["packages"] == ["eval_harness"]
+    # The marker that tells a type checker in the installing project to read the types.
+    assert (REPO / "eval_harness" / "py.typed").is_file()
+
+
 def test_the_tool_call_read_gives_the_counts_worked_out_by_hand() -> None:
     report = run_read(
         tool_call_accuracy_eval(TASKS), replay_recorded_outputs(TASKS), SETTINGS

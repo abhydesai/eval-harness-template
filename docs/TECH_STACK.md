@@ -26,6 +26,10 @@ Update it in the same change that adds or replaces a choice.
 - A daemon thread per call for the time-out. It works for any ordinary function, and it
   cannot keep the program from ending. `asyncio` would make every system under test
   asynchronous.
+- `hatchling` to build the package when another project installs it from a version's
+  git tag. It is needed for that build only, so the harness still needs no package at
+  run time. It takes the package from the `eval_harness` folder where it is, with no
+  move into a `src` folder.
 - No database. A read returns its report as data, and `save_read_report.py` gives it
   as JSON text with the standard library's `json`. Where the text is kept is the
   caller's.

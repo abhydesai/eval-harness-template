@@ -62,6 +62,8 @@ Built, with the checks and the CI workflow:
 - A read report as JSON text, and read back from it, in `save_read_report.py`.
 - A read, or a comparison of two reads, turned into pass or fail for a CI job, in
   `gate_read.py`. The example's entry module ends with exit code 1 on a fail.
+- The build section of `pyproject.toml`, so that another project can install
+  `eval_harness` from a version's git tag. The install holds that package alone.
 - A comparison of two reads of one eval, in `compare_reads.py`: for each metric, the
   observations whose score changed each way, and McNemar's test on them.
 - The example, in `example/`: two evals of an agent's recorded outputs, one of its tool
