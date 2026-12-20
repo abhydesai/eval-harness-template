@@ -3,16 +3,21 @@
 A template for an evaluation harness. It sends a fixed set of inputs to a system
 under test, reads what came back, and computes metrics from it.
 
-A metric gets a number only when enough of the data it planned came back. Before any
-call, each metric fixes the observations it will count. After the read, every response
-has one of six states, so a call whose last attempt raised an error, timed out or
-returned the wrong shape counts against the metric's completeness and is not left out. A metric whose
-completeness is below its floor is reported with its counts and no number. A metric
-with enough data is reported with its number and how the number stands against its
-target.
+Every evaluation raises the same questions: how to count, what does not count, when
+there is too little data to give a number, what happens when a call fails partway, and
+how the runs within one read are counted. The harness answers them once, as one set of
+measurement rules, so they are not decided again for each evaluation.
 
-The harness holds these rules, and an evaluation supplies only what is particular to
-it: its inputs, the responses to read and its metrics.
+Under these rules a metric gets a number only when enough of the data it planned came
+back. Before any call, each metric fixes the observations it will count. After the read,
+every response has one of six states, so a call whose last attempt raised an error,
+timed out or returned the wrong shape counts against the metric's completeness and is
+not left out. A metric whose completeness is below its floor is reported with its counts
+and no number. A metric with enough data is reported with its number and how the number
+stands against its target.
+
+An evaluation supplies only what is particular to it: its inputs, the responses to read
+and its metrics.
 
 As a template, it builds the least that makes a harness work, puts each part that
 differs between uses behind a swap point, and lists what it leaves out and where each

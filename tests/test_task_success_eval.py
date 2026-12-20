@@ -4,7 +4,11 @@ from eval_harness.measurement_states import Outcome, ResponseState
 from eval_harness.report_metric import CountAndShare
 from eval_harness.run_read import run_read
 from eval_harness.swap_points import ReadSettings
-from example.recorded_agent import load_agent_tasks, replay_recorded_outputs
+from example.recorded_agent import (
+    AgentTask,
+    load_agent_tasks,
+    replay_recorded_outputs,
+)
 from example.task_success_eval import task_success_eval
 from tests.test_example_reads import judged_by_hand
 
@@ -53,3 +57,31 @@ def test_a_task_is_right_only_when_its_calls_and_its_answer_both_are() -> None:
     }
     # No answer where none is expected, and no call: Skipped counts as right.
     assert metric.scores["book-a-flight-to-madrid, run 1"] == 1.0
+
+
+def test_matching_calls_with_a_wrong_answer_score_0_with_the_answers_reason() -> None:
+    call = {"tool": "get_weather", "parameters": {"city": "Faro"}}
+    # The stand-in judge knows the recorded tasks' pairs only, so this answer is wrong.
+    task = AgentTask(
+        id="right calls, wrong answer",
+        question="What is the weather in Faro?",
+        expected_tool_calls=(call,),
+        expected_answer="It is sunny in Faro.",
+        recorded_output={
+            "tool_calls": [call],
+            "final_answer": "It is raining in Faro.",
+            "finished": True,
+        },
+    )
+
+    report = run_read(
+        task_success_eval((task,), judged_by_hand),
+        replay_recorded_outputs((task,)),
+        SETTINGS,
+    )
+
+    (metric,) = report.metric_reports
+    assert metric.scores == {"right calls, wrong answer, run 1": 0.0}
+    assert metric.score_reasons == {
+        "right calls, wrong answer, run 1": "the answer does not give the expected answer"
+    }
