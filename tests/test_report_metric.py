@@ -435,7 +435,9 @@ def test_the_cases_of_a_score_are_those_its_observation_gathers_in_order() -> No
 def test_the_mean_of_scores_is_not_moved_by_rounding_as_they_are_added() -> None:
     observations = observations_with(A_COMPLETE, A_COMPLETE, A_COMPLETE)
     scorer = RecordingScorer({"case-1": 0.1, "case-2": 0.1, "case-3": 0.1})
-    bar = bar_with(target=0.1, direction=Direction.AT_OR_BELOW)
+    # A mean moved up by rounding would still be at or above 0.1, so the number itself
+    # is compared too.
+    bar = bar_with(target=0.1, direction=Direction.AT_OR_ABOVE)
 
     report = report_metric(metric_with_scorer(scorer, bar), observations)
 

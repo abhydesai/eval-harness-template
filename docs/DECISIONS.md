@@ -497,3 +497,18 @@ built.
 - Rejected or not built: publishing the package to a package index, which a git tag
   makes unnecessary; a `src` folder, which would move every module for no gain; the
   example in the install.
+
+### 2026-12-19: the higher score is the better outcome, and a scorer's bar is never "at or below"
+
+- Why: a metric could have a scorer that gives 1 for the bad outcome, such as an answer
+  with a wrong citation, and a bar "at or below". The comparison of two reads takes a
+  score that went from 1 to 0 as pass to fail, so the comparison gate failed such a
+  metric when it improved. A score now means one thing wherever it is read: 1 is the
+  good outcome. `plan_read` refuses a scorer with a bar "at or below" before any call,
+  and its message says to score the good outcome as 1 and set the bar "at or above".
+  A calculation gives no scores, so a number such as a false positive rate keeps a
+  bar it must stay under.
+- Rejected or not built: a direction carried in each metric's report and read by the
+  comparison, which changes the format of a saved read, leaves `fail_to_pass` and
+  `pass_to_fail` with the wrong meaning for such a metric, and gives a metric with no
+  bar no direction at all.

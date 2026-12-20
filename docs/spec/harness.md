@@ -737,7 +737,10 @@ The whole
 Scores
 
 30. A metric with a scorer and a calculation, or with neither, is refused before any
-    call. For an Evaluable metric with a scorer, `scores` holds the score of each
+    call. So is a metric with a scorer and a bar whose direction is `AT_OR_BELOW`: the
+    higher score is the better outcome, and the comparison of two reads takes a
+    score that went from 1 to 0 as worse. A calculation's bar can have either
+    direction. For an Evaluable metric with a scorer, `scores` holds the score of each
     Complete observation by its id, and `number` is their mean. A scorer that returns
     true or false gives 1 or 0. A scorer that returns a `Score` with a reason has
     the reason kept in `score_reasons` by the same id, and the text report prints it

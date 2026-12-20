@@ -104,8 +104,9 @@ class Score:
 
 
 # It grades one Complete observation: 1.0 for a pass and 0.0 for a fail, or a number
-# between. It returns the score alone or a `Score` that holds the reason too. The
-# metric's number is then the mean of the scores.
+# between. The higher score is always the better outcome, so `plan_read` refuses a
+# scorer whose bar is "at or below". It returns the score alone or a `Score` that holds
+# the reason too. The metric's number is then the mean of the scores.
 Scorer = Callable[[Observation], Score | float]
 
 
