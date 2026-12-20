@@ -12,7 +12,10 @@ the same day adds a number, as in `2026-12-04.1`.
   the read. The higher score is the better outcome: the comparison of two reads
   already took a score that went from 1 to 0 as worse, so such a metric failed the
   comparison gate when it improved. Score the good outcome as 1 and set the bar
-  `AT_OR_ABOVE`. A metric with a calculation keeps either direction.
+  `AT_OR_ABOVE`. A metric with a calculation keeps either direction. The target of a
+  rate turns with its scorer: "at or below 0.05" becomes "at or above 0.95". A read
+  saved with the earlier scorer holds scores of the earlier meaning, so make the
+  baseline read again before comparing reads.
 
 ## 2026-12-19
 

@@ -5,8 +5,8 @@ under test, reads what came back, and computes metrics from it.
 
 A metric gets a number only when enough of the data it planned came back. Before any
 call, each metric fixes the observations it will count. After the read, every response
-has one of six states, so a call that raised an error, timed out or returned the wrong
-shape counts against the metric's completeness and is not left out. A metric whose
+has one of six states, so a call whose last attempt raised an error, timed out or
+returned the wrong shape counts against the metric's completeness and is not left out. A metric whose
 completeness is below its floor is reported with its counts and no number. A metric
 with enough data is reported with its number and how the number stands against its
 target.
