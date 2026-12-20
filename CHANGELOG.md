@@ -8,6 +8,12 @@ the same day adds a number, as in `2026-12-04.1`.
 
 ## Unreleased
 
+- A metric with a scorer and a bar whose direction is `AT_OR_BELOW` is refused before
+  the read. The higher score is the better outcome: the comparison of two reads
+  already took a score that went from 1 to 0 as worse, so such a metric failed the
+  comparison gate when it improved. Score the good outcome as 1 and set the bar
+  `AT_OR_ABOVE`. A metric with a calculation keeps either direction.
+
 ## 2026-12-19
 
 - The package can be installed in another project.

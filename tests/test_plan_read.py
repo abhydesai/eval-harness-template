@@ -32,6 +32,7 @@ SETTINGS = ReadSettings(time_out_seconds=1.0, retries=0)
 
 
 LOWER_BAR = Bar(0.5, Compared.LOWER_BOUND, Direction.AT_OR_ABOVE, "met", "not met")
+BAR_AT_OR_BELOW = Bar(0.5, Compared.NUMBER, Direction.AT_OR_BELOW, "met", "not met")
 
 
 def metric_named(name: str, **changes: object) -> Metric:
@@ -90,6 +91,11 @@ def test_a_valid_eval_is_planned_with_one_observation_per_case_per_run() -> None
         {"metrics": (metric_named("m", plan_observations=plans()),)},
         {"metrics": (metric_named("m", calculate=None),)},
         {"metrics": (metric_named("m", scorer=lambda complete_observation: 1.0),)},
+        {
+            "metrics": (
+                metric_named("m", calculate=None, scorer=float, bar=BAR_AT_OR_BELOW),
+            )
+        },
     ],
     ids=[
         "no run",
@@ -103,6 +109,7 @@ def test_a_valid_eval_is_planned_with_one_observation_per_case_per_run() -> None
         "a metric that plans no observation",
         "a metric with no scorer and no calculation",
         "a metric with a scorer and a calculation",
+        "a metric with a scorer and a bar at or below",
     ],
 )
 def test_an_eval_that_breaks_a_rule_is_refused(broken: dict[str, object]) -> None:
@@ -116,6 +123,23 @@ def test_a_scorer_with_a_bar_on_the_lower_bound_is_planned() -> None:
     plan = plan_read(valid_eval(metrics=(metric,)), SETTINGS)
 
     assert list(plan.planned_observations) == ["m"]
+
+
+def test_a_calculation_with_a_bar_at_or_below_is_planned() -> None:
+    # A calculation gives no scores, so a number such as a false positive rate keeps
+    # a bar that it must stay under.
+    metric = metric_named("m", bar=BAR_AT_OR_BELOW)
+
+    plan = plan_read(valid_eval(metrics=(metric,)), SETTINGS)
+
+    assert list(plan.planned_observations) == ["m"]
+
+
+def test_the_refusal_of_a_scorer_with_a_bar_at_or_below_says_what_to_do() -> None:
+    metric = metric_named("m", calculate=None, scorer=float, bar=BAR_AT_OR_BELOW)
+
+    with pytest.raises(EvalDefinitionError, match="score the good outcome as 1"):
+        plan_read(valid_eval(metrics=(metric,)), SETTINGS)
 
 
 @pytest.mark.parametrize(

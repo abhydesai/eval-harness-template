@@ -336,7 +336,10 @@ outcome. `example/tool_call_accuracy_eval.py` is a whole one in one short file.
 | The metrics | Each has a name, its planned observations, a scorer, a completeness floor and, if it has a target, a bar |
 
 A scorer is given one Complete observation, with what its case expects, and returns its
-score, such as true for a pass and false for a fail. The metric's number is the mean of the scores. The harness
+score, such as true for a pass and false for a fail. The higher score is always the
+better outcome, so a metric with a scorer cannot have a bar that its number must stay
+at or below: a share of answers with a wrong citation is written as the share with
+every citation right. The metric's number is the mean of the scores. The harness
 calls the scorer only when the metric's outcome is Evaluable, and the report keeps the
 score of each observation. A scorer can return a `Score` in place of the number alone,
 with the reason for the score, and the report keeps the reason too.
