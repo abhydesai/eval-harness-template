@@ -879,4 +879,5 @@ The eval of citation support
     gives the model the passages as the premise and the sentence as the hypothesis.
     `keeping_its_results` asks the model once for each premise and hypothesis.
 42. An install of the project in another project holds `eval_harness` alone, with its
-    `py.typed` marker. The example and the tests are not installed.
+    `py.typed` marker. The example and the tests are not installed. A test reads the
+    build settings, and the CI workflow builds the package and checks its files.

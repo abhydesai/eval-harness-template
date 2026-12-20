@@ -35,3 +35,18 @@ jobs:
         run: |
           uv sync
           npm run check
+
+      # The tests read the build settings only. This builds the package as another
+      # project's install does and checks its files: every module of the harness and
+      # the `py.typed` marker, and nothing from outside `eval_harness`.
+      - name: Build the package and check that it holds the harness alone
+        run: |
+          uv build --wheel --out-dir "$RUNNER_TEMP/dist"
+          files=$(unzip -Z1 "$RUNNER_TEMP"/dist/*.whl)
+          echo "$files"
+          diff <(ls eval_harness/*.py | sort) <(echo "$files" | grep '^eval_harness/.*\.py$' | sort)
+          echo "$files" | grep -qx 'eval_harness/py.typed'
+          if echo "$files" | grep -Ev '^(eval_harness/|[^/]+\.dist-info/)'; then
+            echo "The package holds files from outside eval_harness."
+            exit 1
+          fi
